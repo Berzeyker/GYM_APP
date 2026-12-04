@@ -114,6 +114,7 @@ async function ensureSchema() {
 
     CREATE TABLE IF NOT EXISTS exercises (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID REFERENCES users(id) ON DELETE CASCADE,
       name VARCHAR(120) NOT NULL,
       muscle_group VARCHAR(80) NOT NULL DEFAULT '',
       equipment VARCHAR(80) NOT NULL DEFAULT '',
@@ -121,6 +122,11 @@ async function ensureSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `);
+
+  await pool.query(`
+    ALTER TABLE exercises ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
+    CREATE INDEX IF NOT EXISTS exercises_user_id_idx ON exercises(user_id);
   `);
 }
 
@@ -372,7 +378,7 @@ function serializeExercise(row) {
 
 const exerciseSelect = `
   SELECT id, name, muscle_group AS "muscleGroup", equipment, notes,
-         created_at AS "createdAt", updated_at AS "updatedAt"
+         created_at AS "createdAt", updated_at AS "updatedAt", user_id AS "userId"
   FROM exercises
 `;
 
@@ -423,7 +429,7 @@ function readExerciseInput(body, { partial = false } = {}) {
 app.get('/api/exercises', authMiddleware, async (req, res) => {
   try {
     await ensureSchema();
-    const result = await pool.query(`${exerciseSelect} ORDER BY created_at DESC`);
+    const result = await pool.query(`${exerciseSelect} WHERE user_id = $1 ORDER BY created_at DESC`, [req.user.id]);
     return res.json({ exercises: result.rows.map(serializeExercise) });
   } catch (error) {
     console.error('Error listing exercises:', error);
@@ -438,11 +444,11 @@ app.post('/api/exercises', authMiddleware, async (req, res) => {
   try {
     await ensureSchema();
     const result = await pool.query(
-      `INSERT INTO exercises (name, muscle_group, equipment, notes)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO exercises (user_id, name, muscle_group, equipment, notes)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING id, name, muscle_group AS "muscleGroup", equipment, notes,
-                 created_at AS "createdAt", updated_at AS "updatedAt"`,
-      [input.name, input.muscle_group, input.equipment, input.notes]
+                 created_at AS "createdAt", updated_at AS "updatedAt", user_id AS "userId"`,
+      [req.user.id, input.name, input.muscle_group, input.equipment, input.notes]
     );
     return res.status(201).json({
       message: 'Exercise created successfully.',
@@ -466,15 +472,15 @@ async function updateExercise(req, res, { partial = false } = {}) {
   const assignments = columns.map((column, index) => `${column} = $${index + 1}`);
   assignments.push('updated_at = NOW()');
   const values = columns.map((column) => input[column]);
-  values.push(req.params.id);
+  values.push(req.params.id, req.user.id);
 
   try {
     await ensureSchema();
     const result = await pool.query(
       `UPDATE exercises SET ${assignments.join(', ')}
-       WHERE id = $${values.length}
+       WHERE id = $${values.length - 1} AND user_id = $${values.length}
        RETURNING id, name, muscle_group AS "muscleGroup", equipment, notes,
-                 created_at AS "createdAt", updated_at AS "updatedAt"`,
+                 created_at AS "createdAt", updated_at AS "updatedAt", user_id AS "userId"`,
       values
     );
     if (result.rows.length === 0) {
@@ -501,8 +507,8 @@ app.delete('/api/exercises/:id', authMiddleware, async (req, res) => {
   try {
     await ensureSchema();
     const result = await pool.query(
-      'DELETE FROM exercises WHERE id = $1 RETURNING id',
-      [req.params.id]
+      'DELETE FROM exercises WHERE id = $1 AND user_id = $2 RETURNING id',
+      [req.params.id, req.user.id]
     );
     if (result.rows.length === 0) {
       return res.status(404).json({ message: 'Exercise not found.' });
