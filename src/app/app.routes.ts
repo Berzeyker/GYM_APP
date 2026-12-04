@@ -1,38 +1,24 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'login',
-    pathMatch: 'full'
+    redirectTo: 'tabs/home',
+    pathMatch: 'full',
   },
   {
     path: 'login',
-    loadComponent: () => import('./pages/login/login.page').then(m => m.LoginPage)
-  },
-  {
-    path: 'HomePage',
-    loadComponent: () => import('./home/home.page').then(m => m.HomePage) // Tu pantalla principal independiente
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/login/login.page').then((m) => m.LoginPage),
   },
   {
     path: 'tabs',
-    // Carga las rutas hijas definidas en la carpeta tabs
+    canActivate: [authGuard],
     loadChildren: () => import('./tabs/tabs.routes').then((m) => m.routes),
   },
   {
-    path: 'plan',
-    loadComponent: () => import('./plan/plan.page').then( m => m.PlanPage)
+    path: '**',
+    redirectTo: 'tabs/home',
   },
-  {
-    path: 'start',
-    loadComponent: () => import('./start/start.page').then( m => m.StartPage)
-  },
-  {
-    path: 'stats',
-    loadComponent: () => import('./stats/stats.page').then( m => m.StatsPage)
-  },
-  {
-    path: 'exercises',
-    loadComponent: () => import('./exercises/exercises.page').then( m => m.ExercisesPage)
-  }
 ];

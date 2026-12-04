@@ -40,7 +40,7 @@ export class LoginPage implements OnInit, AfterViewInit {
 
   private async loadUsers() {
     try {
-      this.availableUsers = await this.authApiService.getUsers();
+      this.availableUsers = await this.authApiService.getKnownUsers();
       this.updateSessionStatus();
     } catch (error) {
       console.error('Error loading users:', error);
@@ -80,7 +80,7 @@ export class LoginPage implements OnInit, AfterViewInit {
 
     try {
       const usuario = await this.authApiService.login(this.username, this.password);
-      this.availableUsers = await this.authApiService.getUsers();
+      this.availableUsers = await this.authApiService.getKnownUsers();
       this.password = '';
       this.sessionStatus = `Active session for ${usuario.username}`;
 
@@ -111,7 +111,7 @@ export class LoginPage implements OnInit, AfterViewInit {
         password: this.password,
       });
 
-      this.availableUsers = await this.authApiService.getUsers();
+      this.availableUsers = await this.authApiService.getKnownUsers();
       this.sessionStatus = 'Account created. Sign in with your password.';
       this.sileo.success({
         title: 'User registered',

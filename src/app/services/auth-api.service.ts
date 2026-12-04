@@ -33,20 +33,16 @@ export class AuthApiService { // Servicio de autenticación y gestión de usuari
     private readonly storageService: StorageService
   ) {}
 
-  async getUsers(): Promise<AuthUser[]> {
-    try {
-      const response = await firstValueFrom(
-        this.http.get<{ users: AuthUser[] }>(`${this.apiUrl}/auth/users`)
-      );
-
-      return (response?.users ?? []).map((user) => ({
-        ...user,
-        createdAt: user.createdAt ?? new Date().toISOString(),
+  async getKnownUsers(): Promise<Pick<AuthUser, 'username' | 'email' | 'createdAt'>[]> {
+    const users = await this.storageService.get(this.usersKey);
+    if (!Array.isArray(users)) return [];
+    return users
+      .filter((u) => u && typeof u.username === 'string')
+      .map((u) => ({
+        username: this.normalizeUsername(u.username),
+        email: typeof u.email === 'string' ? u.email : '',
+        createdAt: typeof u.createdAt === 'string' ? u.createdAt : undefined,
       }));
-    } catch (error) {
-      const users = await this.storageService.get(this.usersKey);
-      return Array.isArray(users) ? users : [];
-    }
   }
 
   async register(data: { username: string; password: string; email?: string }): Promise<AuthUser> {
@@ -140,15 +136,13 @@ export class AuthApiService { // Servicio de autenticación y gestión de usuari
   }
 
   private async persistSession(user: AuthUser, token: string): Promise<void> {
-    await this.storageService.set(this.currentUserKey, { ...user, token });
+    const safeUser = this.formatUser(user);
+    await this.storageService.set(this.currentUserKey, { ...safeUser, token });
     await this.storageService.set(this.loggedInKey, true);
 
-    const existingUsers = await this.getUsers();
-    const users = existingUsers.some((u) => u.username.toLowerCase() === user.username.toLowerCase())
-      ? existingUsers
-      : [...existingUsers, { ...user, password: undefined }];
-
-    await this.storageService.set(this.usersKey, users);
+    const existingUsers = await this.getKnownUsers();
+    const withoutCurrent = existingUsers.filter((u) => u.username.toLowerCase() !== safeUser.username.toLowerCase());
+    await this.storageService.set(this.usersKey, [{ username: safeUser.username, email: safeUser.email, createdAt: safeUser.createdAt }, ...withoutCurrent].slice(0, 10));
   }
 
   private formatUser(user: AuthUser): AuthUser {

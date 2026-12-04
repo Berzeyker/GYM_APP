@@ -3,18 +3,72 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const path = require('path');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const { pool } = require('./db');
 const { router: gymRouter } = require('./gym-routes');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
+const PORT = Number(process.env.PORT) || 3000;
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const IS_PROD = NODE_ENV === 'production';
+const JWT_SECRET = process.env.JWT_SECRET || '';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const CORS_ORIGINS = String(process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 
-app.use(cors());
-app.use(express.json());
+if (!JWT_SECRET || (IS_PROD && JWT_SECRET === 'dev-secret')) {
+  if (IS_PROD) {
+    throw new Error('JWT_SECRET must be set to a strong value in production.');
+  }
+  console.warn('[security] JWT_SECRET is missing; using an insecure development secret.');
+}
+
+const EFFECTIVE_JWT_SECRET = JWT_SECRET || 'dev-secret-insecure';
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (!IS_PROD && CORS_ORIGINS.length === 0) return callback(null, true);
+    if (CORS_ORIGINS.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin not allowed by CORS'));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
+
+app.disable('x-powered-by');
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: false,
+}));
+app.use(cors(corsOptions));
+app.use(express.json({ limit: '100kb' }));
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests. Please try again later.' },
+});
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many authentication attempts. Please try again later.' },
+});
+
+app.use('/api', apiLimiter);
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/switch-user', authLimiter);
 
 // openGym catalog media (webp images and mp4 clips)
 app.use('/ex', express.static(path.join(__dirname, 'public', 'ex'), { maxAge: '30d' }));
@@ -31,7 +85,7 @@ app.use('/api', (req, res, next) => {
 }, gymRouter);
 
 function createToken(user) {
-  return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' }); //users 
+  return jwt.sign({ id: user.id, username: user.username }, EFFECTIVE_JWT_SECRET, { expiresIn: '7d' });
 }
 
 function getTokenFromHeader(req) {
@@ -113,7 +167,7 @@ async function authMiddleware(req, res, next) {
       return res.status(401).json({ message: 'Unauthorized: token required.' });
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, EFFECTIVE_JWT_SECRET);
     const userId = await validateSessionToken(token);
 
     if (!userId || decoded.id !== userId) {
@@ -231,23 +285,7 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-app.get('/api/auth/users', async (req, res) => {
-  try {
-    await ensureSchema();
-    const result = await pool.query(
-      'SELECT id, username, email, created_at FROM users ORDER BY created_at DESC'
-    );
-
-    res.json({ users: result.rows.map((user) => ({ //user registrer
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      createdAt: user.created_at,
-    })) });
-  } catch (error) {
-    res.status(500).json({ message: 'Error listing users.', error: error.message });
-  }
-});
+// Public user listing removed: it exposed account data without authentication.
 
 app.get('/api/auth/me', authMiddleware, async (req, res) => {
   try {
@@ -382,7 +420,7 @@ function readExerciseInput(body, { partial = false } = {}) {
   return { input };
 }
 
-app.get('/api/exercises', async (req, res) => {
+app.get('/api/exercises', authMiddleware, async (req, res) => {
   try {
     await ensureSchema();
     const result = await pool.query(`${exerciseSelect} ORDER BY created_at DESC`);
@@ -393,7 +431,7 @@ app.get('/api/exercises', async (req, res) => {
   }
 });
 
-app.post('/api/exercises', async (req, res) => {
+app.post('/api/exercises', authMiddleware, async (req, res) => {
   const { input, error } = readExerciseInput(req.body);
   if (error) return res.status(400).json({ message: error });
 
@@ -452,10 +490,10 @@ async function updateExercise(req, res, { partial = false } = {}) {
   }
 }
 
-app.put('/api/exercises/:id', (req, res) => updateExercise(req, res));
-app.patch('/api/exercises/:id', (req, res) => updateExercise(req, res, { partial: true }));
+app.put('/api/exercises/:id', authMiddleware, (req, res) => updateExercise(req, res));
+app.patch('/api/exercises/:id', authMiddleware, (req, res) => updateExercise(req, res, { partial: true }));
 
-app.delete('/api/exercises/:id', async (req, res) => {
+app.delete('/api/exercises/:id', authMiddleware, async (req, res) => {
   if (!isValidExerciseId(req.params.id)) {
     return res.status(400).json({ message: 'The exercise identifier is not valid.' });
   }

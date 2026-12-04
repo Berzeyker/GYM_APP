@@ -1,20 +1,31 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ExercisesPage } from './exercises.page';
-import { ExercisesApiService } from '../services/exercises-api.service';
+import { GymApiService } from '../services/gym-api.service';
 
 describe('ExercisesPage', () => {
   let component: ExercisesPage;
   let fixture: ComponentFixture<ExercisesPage>;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       imports: [ExercisesPage],
-      providers: [{
-        provide: ExercisesApiService,
-        useValue: { getExercises: () => of({ exercises: [] }) },
-      }],
-    });
+      providers: [
+        {
+          provide: GymApiService,
+          useValue: {
+            getCatalogMeta: () => of({ bodyParts: [], equipment: [], categories: [], count: 0 }),
+            searchCatalog: () => of({ total: 0, exercises: [] }),
+            exerciseImageUrl: () => '',
+            exerciseClipUrl: () => '',
+            getExerciseStats: async () => ({ sessions: [], best: null, last: null, totalVolume: 0 }),
+            getRoutines: async () => ({ routines: [], week: {} }),
+            updateRoutine: async () => ({ routine: {} }),
+          },
+        },
+      ],
+    }).compileComponents();
+
     fixture = TestBed.createComponent(ExercisesPage);
     component = fixture.componentInstance;
     fixture.detectChanges();

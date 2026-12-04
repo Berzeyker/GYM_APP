@@ -21,11 +21,17 @@ module.exports = tseslint.config(
         "error",
         { type: "attribute", prefix: "app", style: "camelCase" },
       ],
+      // Practical for this codebase: components use mutable state and Ionic lifecycles.
+      "@angular-eslint/prefer-on-push-component-change-detection": "off",
+      "@angular-eslint/prefer-inject": "off",
     },
   },
   {
     files: ["**/*.html"],
     extends: [...angular.configs.templateRecommended],
-    rules: {},
+    rules: {
+      // Templates already work; migrating to @if/@for is a large mechanical refactor.
+      "@angular-eslint/template/prefer-control-flow": "off",
+    },
   }
 );
