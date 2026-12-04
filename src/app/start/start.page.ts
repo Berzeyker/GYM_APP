@@ -165,7 +165,7 @@ export class StartPage implements OnInit, ViewWillEnter, OnDestroy {
     return this.routines.filter((r) => !today.has(r.id));
   }
 
-  // -- Borradores peso/reps por ejercicio -----------------------------------
+  // -- Weight/reps drafts per exercise -------------------------------------
 
   draftFor(en: WorkoutEntry): Draft {
     let d = this.drafts.get(en.exId);
@@ -204,7 +204,7 @@ export class StartPage implements OnInit, ViewWillEnter, OnDestroy {
     this.scheduleSave();
   }
 
-  // -- Registro de series ---------------------------------------------------
+  // -- Set logging ---------------------------------------------------------
 
   addRow(en: WorkoutEntry, warmup = false) {
     const d = this.draftFor(en);
@@ -306,7 +306,7 @@ export class StartPage implements OnInit, ViewWillEnter, OnDestroy {
     return h > 0 ? `${h}:${pad(m)}:${pad(ss)}` : `${pad(m)}:${pad(ss)}`;
   }
 
-  // -- Temporizador de descanso ----------------------------------------------
+  // -- Rest timer ----------------------------------------------------------
 
   startRest(sec: number) {
     this.restTotal = sec;

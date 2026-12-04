@@ -261,7 +261,7 @@ export class ExercisesPage implements OnInit, ViewWillEnter {
           { id: ex.id, name: ex.name, sets: 3, reps: 10, weight: 0, restSec: 90 },
         ],
       });
-      // Refresca la copia local de rutinas
+      // Refresh local routines copy
       this.routines = this.routines.map((r) =>
         r.id === routine.id
           ? { ...r, exercises: [...r.exercises, { id: ex.id, name: ex.name, sets: 3, reps: 10, weight: 0, restSec: 90 }] }

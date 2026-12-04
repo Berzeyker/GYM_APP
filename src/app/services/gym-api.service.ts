@@ -85,7 +85,7 @@ export class GymApiService {
     return this.get<HomePayload>('/home');
   }
 
-  // -- Rutinas -------------------------------------------------------------
+  // -- Routines ------------------------------------------------------------
 
   getRoutines(): Promise<{ routines: Routine[]; week: Record<string, string[]> }> {
     return this.get<{ routines: Routine[]; week: Record<string, string[]> }>('/routines');
@@ -103,7 +103,7 @@ export class GymApiService {
     return this.delete<{ id: string }>(`/routines/${id}`);
   }
 
-  // -- Semana --------------------------------------------------------------
+  // -- Week ----------------------------------------------------------------
 
   getWeek(): Promise<{ week: Record<string, string[]>; dayNames: Record<string, string> }> {
     return this.get<{ week: Record<string, string[]>; dayNames: Record<string, string> }>('/week');
@@ -147,7 +147,7 @@ export class GymApiService {
     return this.get<ExerciseStats>(`/stats/exercise/${exId}`);
   }
 
-  // -- Peso corporal --------------------------------------------------------
+  // -- Body weight ---------------------------------------------------------
 
   private localDayStr(): string {
     const d = new Date();

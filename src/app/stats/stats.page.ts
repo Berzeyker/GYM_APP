@@ -129,7 +129,7 @@ export class StatsPage implements OnInit, ViewWillEnter {
     return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 
-  // -- Volumen semanal --------------------------------------------------------
+  // -- Weekly volume -------------------------------------------------------
 
   maxWeeklyVolume(): number {
     return Math.max(1, ...(this.summary?.weeklyVolume || []).map((w) => w.volume));
@@ -145,7 +145,7 @@ export class StatsPage implements OnInit, ViewWillEnter {
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
 
-  // -- Peso corporal ------------------------------------------------------------
+  // -- Body weight ---------------------------------------------------------
 
   bwPoints(): string {
     const series = this.summary?.bodyweightSeries || [];

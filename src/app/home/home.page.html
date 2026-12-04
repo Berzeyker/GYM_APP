@@ -14,7 +14,7 @@
       </div>
       <div class="gym-nav-actions">
         <span class="gym-nav-title" style="font-size: 12px; opacity: 0.85;">{{ currentUser }}</span>
-        <button class="glass-icon-btn" title="Switch user" (click)="cambiarUsuario()">
+        <button class="glass-icon-btn" title="Switch user" (click)="switchUser()">
           <ion-icon name="log-out-outline"></ion-icon>
         </button>
       </div>
@@ -47,16 +47,16 @@
               {{ home.activeWorkout.entries.length }} exercises loaded
             </span>
           </div>
-          <button class="glass-btn glass-btn-blue glass-btn-sm" (click)="continuarSesion()">Continue</button>
+          <button class="glass-btn glass-btn-blue glass-btn-sm" (click)="continueSession()">Continue</button>
         </div>
       </div>
 
-      <!-- Rutina de hoy -->
+      <!-- Today's routine -->
       <div class="glass-card" *ngIf="!home?.activeWorkout">
         <div class="card-title">
           <ion-icon name="barbell-outline" class="icon" style="color: #60a5fa;"></ion-icon>
           <h3>Today's Routine</h3>
-          <button class="glass-btn glass-btn-ghost glass-btn-sm card-title-action" (click)="irAlPlan()">View plan</button>
+          <button class="glass-btn glass-btn-ghost glass-btn-sm card-title-action" (click)="goToPlan()">View plan</button>
         </div>
 
         <div *ngIf="home && home.todayRoutines.length > 0">
@@ -65,14 +65,14 @@
               <span class="routine-name">{{ r.emoji }} {{ r.name }}</span>
               <span class="routine-status">{{ r.exerciseCount }} exercises</span>
             </div>
-            <button class="glass-btn glass-btn-sm" (click)="iniciarRutina(r.id)">Start</button>
+            <button class="glass-btn glass-btn-sm" (click)="startRoutine(r.id)">Start</button>
           </div>
         </div>
 
         <div *ngIf="home && home.todayRoutines.length === 0" class="empty-state">
           <ion-icon name="calendar-outline" class="empty-icon"></ion-icon>
           <p>It's a rest day. {{ home.lastWorkout ? 'Your last session was "' + home.lastWorkout.name + '".' : 'No sessions logged yet.' }}</p>
-          <button class="glass-btn glass-btn-blue glass-btn-sm" style="margin-top:8px;" (click)="irAlPlan()">
+          <button class="glass-btn glass-btn-blue glass-btn-sm" style="margin-top:8px;" (click)="goToPlan()">
             Set up my week
           </button>
         </div>
@@ -115,7 +115,7 @@
           <div class="routine-info">
             <span class="routine-name">{{ home.lastWorkout.name }}</span>
             <span class="routine-status">
-              {{ volumenUltima() | number:'1.0-0' }} kg of volume<span *ngIf="duracionUltima()"> · {{ duracionUltima() }}</span>
+              {{ lastVolume() | number:"1.0-0" }} kg of volume<span *ngIf="lastDuration()"> · {{ lastDuration() }}</span>
             </span>
           </div>
         </div>
@@ -139,7 +139,7 @@
             placeholder="e.g. 78.5">
         </div>
 
-        <button class="glass-btn" (click)="guardarPeso()" [disabled]="isSavingWeight">
+        <button class="glass-btn" (click)="saveWeight()" [disabled]="isSavingWeight">
           <span>{{ isSavingWeight ? 'Saving...' : 'Save Weight' }}</span>
           <ion-icon name="checkmark-outline"></ion-icon>
         </button>

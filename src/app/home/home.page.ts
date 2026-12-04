@@ -87,7 +87,7 @@ export class HomePage implements OnInit {
     this.currentWeight = event.target.value;
   }
 
-  async guardarPeso() {
+  async saveWeight() {
     const weight = Number(this.currentWeight);
     if (!this.currentWeight || !Number.isFinite(weight) || weight <= 0) {
       this.errorMessage = 'Enter a valid weight.';
@@ -108,7 +108,7 @@ export class HomePage implements OnInit {
     }
   }
 
-  async iniciarRutina(routineId?: string) {
+  async startRoutine(routineId?: string) {
     try {
       if (!routineId && this.home?.activeWorkout) {
         this.router.navigateByUrl('/tabs/start');
@@ -130,26 +130,26 @@ export class HomePage implements OnInit {
     }
   }
 
-  continuarSesion() {
+  continueSession() {
     this.router.navigateByUrl('/tabs/start');
   }
 
-  irAlPlan() {
+  goToPlan() {
     this.router.navigateByUrl('/tabs/plan');
   }
 
-  irALaBiblioteca() {
+  goToLibrary() {
     this.router.navigateByUrl('/tabs/exercises');
   }
 
-  duracionUltima(): string {
+  lastDuration(): string {
     const w = this.home?.lastWorkout;
     if (!w?.durationSec) return '';
     const min = Math.round(w.durationSec / 60);
     return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
   }
 
-  volumenUltima(): number {
+  lastVolume(): number {
     const w = this.home?.lastWorkout;
     if (!w) return 0;
     return w.entries.reduce(
@@ -158,7 +158,7 @@ export class HomePage implements OnInit {
     );
   }
 
-  async cambiarUsuario() {
+  async switchUser() {
     await this.authApiService.logout();
     this.router.navigateByUrl('/login');
   }

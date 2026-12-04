@@ -122,15 +122,15 @@ export class PlanPage implements OnInit {
     this.selectedDay = null;
   }
 
-  nuevaRutina() {
+  newRoutine() {
     this.router.navigateByUrl('/tabs/plan/routine/new');
   }
 
-  editarRutina(id: string) {
+  editRoutine(id: string) {
     this.router.navigateByUrl(`/tabs/plan/routine/${id}`);
   }
 
-  async copiarRutina(routine: Routine, event: Event) {
+  async duplicateRoutine(routine: Routine, event: Event) {
     event.stopPropagation();
     try {
       const copyName = routine.name.endsWith(')') ? `${routine.name} 2` : `${routine.name} (copy)`;
@@ -143,7 +143,7 @@ export class PlanPage implements OnInit {
     }
   }
 
-  async eliminarRutina(routine: Routine, event: Event) {
+  async deleteRoutine(routine: Routine, event: Event) {
     event.stopPropagation();
     const ok = window.confirm(`Delete the routine "${routine.name}"? It will also be removed from the weekly plan.`);
     if (!ok) return;
@@ -178,11 +178,11 @@ export class PlanPage implements OnInit {
     }
   }
 
-  totalEjercicios(routine: Routine): number {
+  totalExercises(routine: Routine): number {
     return routine.exercises.length;
   }
 
-  resumenRutina(routine: Routine): string {
+  routineSummary(routine: Routine): string {
     const sets = routine.exercises.reduce((n, ex) => n + ex.sets, 0);
     return `${routine.exercises.length} exercises · ${sets} sets`;
   }
