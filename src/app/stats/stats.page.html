@@ -1,12 +1,9 @@
-<ion-content [fullscreen]="true" class="stats-content">
+﻿<ion-content [fullscreen]="true" class="stats-content">
 
-  <!-- Fondo liquid glass -->
   <div class="gym-bg gym-bg-2"></div>
   <div class="gym-video-overlay"></div>
 
   <div class="gym-page-wrapper">
-
-    <!-- Barra superior -->
     <div class="gym-navbar">
       <div class="gym-nav-brand">
         <span>📊</span>
@@ -20,7 +17,6 @@
     </div>
 
     <div class="gym-container">
-
       <div class="header-section">
         <span class="glass-badge">Your progress</span>
         <h2>Streak, volume and records</h2>
@@ -36,158 +32,127 @@
       <div class="glass-card" *ngIf="successMessage">
         <p style="margin:0; color:#4ade80; font-size:12px;">{{ successMessage }}</p>
       </div>
+      <div class="glass-card" *ngIf="offlineNotice">
+        <p style="margin:0; color:#fbbf24; font-size:12px;">{{ offlineNotice }}</p>
+      </div>
 
       <ng-container *ngIf="!isLoading && summary">
-
-        <!-- Tarjetas resumen -->
         <div class="glass-card">
-          <div class="stats-grid">
+          <div class="stats-grid stats-top">
             <div class="stat-item">
-              <span class="stat-label">Sessions</span>
+              <span class="stat-label"><ion-icon name="flame-outline"></ion-icon> Streak</span>
+              <span class="stat-value highlight">{{ summary.streakWeeks }} wk</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Workouts</span>
               <span class="stat-value">{{ summary.totalWorkouts }}</span>
             </div>
             <div class="stat-item">
               <span class="stat-label">This month</span>
-              <span class="stat-value highlight">{{ summary.thisMonth }}</span>
+              <span class="stat-value">{{ summary.thisMonth }}</span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">Monthly vol.</span>
-              <span class="stat-value">{{ summary.monthVolume | number: '1.0-0' }} kg</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Streak</span>
-              <span class="stat-value highlight">{{ summary.streakWeeks }} wk</span>
+              <span class="stat-label">Vol. month</span>
+              <span class="stat-value">{{ summary.monthVolume | number: '1.0-0' }}</span>
             </div>
           </div>
         </div>
 
-        <!-- Weekly volume -->
         <div class="glass-card">
           <div class="card-title">
-            <ion-icon name="bar-chart-outline" class="icon" style="color: #60a5fa;"></ion-icon>
-            <h3>Volume (12 weeks)</h3>
+            <ion-icon name="barbell-outline" class="icon" style="color:#60a5fa;"></ion-icon>
+            <h3>Weekly volume (kg)</h3>
           </div>
-          <div class="volume-chart">
-            <div class="volume-col" *ngFor="let w of summary.weeklyVolume">
-              <span class="volume-val">{{ w.volume > 0 ? (w.volume | number: '1.0-0') : '' }}</span>
-              <div class="volume-bar-track">
-                <div class="volume-bar" [style.height.%]="barHeightPct(w.volume)"></div>
-              </div>
-              <span class="volume-label">{{ weekLabel(w.week) }}</span>
-            </div>
-          </div>
-          <p class="text-muted" style="margin:10px 0 0 0;">
+          <p class="text-muted" style="margin:0 0 10px 0;">
             Volume = weight × reps of your work sets.
           </p>
+          <div class="volume-chart" *ngIf="summary.weeklyVolume.length > 0">
+            <div class="vol-col" *ngFor="let w of summary.weeklyVolume">
+              <span class="vol-val">{{ shortVol(w.volume) }}</span>
+              <div class="vol-bar-wrap">
+                <div class="vol-bar" [style.height.%]="volHeight(w.volume)"></div>
+              </div>
+              <span class="vol-label">{{ weekLabel(w.week) }}</span>
+            </div>
+          </div>
+          <p class="text-muted" *ngIf="summary.weeklyVolume.length === 0">No data yet. Log your first session to see your progress.</p>
         </div>
 
-        <!-- Récords personales -->
         <div class="glass-card">
           <div class="card-title">
-            <ion-icon name="ribbon-outline" class="icon" style="color: #fbbf24;"></ion-icon>
+            <ion-icon name="trophy-outline" class="icon" style="color:#fbbf24;"></ion-icon>
             <h3>Personal records</h3>
           </div>
-          <div *ngIf="summary.prs.length === 0" class="empty-state">
-            <ion-icon name="ribbon-outline" class="empty-icon"></ion-icon>
-            <p>Log weighted sets to see your PRs here.</p>
-          </div>
-          <div class="pr-row" *ngFor="let pr of summary.prs.slice(0, 8)">
-            <div class="glass-row-main">
+          <p class="text-muted" style="margin:0 0 8px 0;">Highest weight lifted per exercise.</p>
+          <div class="pr-row" *ngFor="let pr of summary.prs">
+            <div class="pr-main">
               <span class="pr-name">{{ pr.name }}</span>
               <span class="pr-date">{{ fmtDate(pr.date) }}</span>
             </div>
             <span class="pr-val">{{ pr.w }} kg × {{ pr.r }}</span>
           </div>
+          <p class="text-muted" *ngIf="summary.prs.length === 0">Complete sets to unlock your first PRs.</p>
         </div>
 
-        <!-- Body weight -->
         <div class="glass-card">
           <div class="card-title">
-            <ion-icon name="scale-outline" class="icon" style="color: #4ade80;"></ion-icon>
+            <ion-icon name="scale-outline" class="icon" style="color:#4ade80;"></ion-icon>
             <h3>Body weight</h3>
-          </div>
-
-          <div *ngIf="summary.bodyweightSeries.length > 1" class="bw-chart">
-            <svg viewBox="0 0 100 30" preserveAspectRatio="none">
-              <polyline [attr.points]="bwPoints()" fill="none" stroke="#4ade80" stroke-width="1.2" vector-effect="non-scaling-stroke" />
-            </svg>
-          </div>
-
-          <div class="bw-current" *ngIf="summary.bodyweight">
-            <span class="bw-value">{{ summary.bodyweight.weight }} kg</span>
-            <span class="bw-delta" *ngIf="bwDelta() !== null">
-              {{ bwDelta()! > 0 ? '▲' : bwDelta()! < 0 ? '▼' : '●' }}
-              {{ bwDelta()! > 0 ? '+' : '' }}{{ bwDelta() }} kg
+            <span class="glass-badge" [class.amber]="bwDelta() !== null && bwDelta()! > 0" *ngIf="bwDelta() !== null">
+              {{ bwDelta()! > 0 ? '▲' : bwDelta()! < 0 ? '▼' : '•' }} {{ bwDelta()! > 0 ? '+' : '' }}{{ bwDelta() | number: '1.0-1' }} kg
             </span>
           </div>
 
-          <div class="bw-save-row">
-            <input class="glass-input" type="number" step="0.1" min="0" placeholder="Today's weight (kg)"
-                   [(ngModel)]="weightInput">
-            <button class="glass-btn glass-btn-sm" (click)="saveWeight()" [disabled]="isSavingWeight">
-              <span *ngIf="!isSavingWeight" style="display:flex;align-items:center;gap:4px;">
-                <ion-icon name="checkmark-outline"></ion-icon> Save
-              </span>
+          <div class="bw-current" *ngIf="summary.bodyweight">
+            <span class="bw-val">{{ summary.bodyweight.weight }} kg</span>
+            <span class="text-muted">{{ fmtDate(summary.bodyweight.weighedOn) }}</span>
+          </div>
+
+          <div class="bw-chart" *ngIf="summary.bodyweightSeries.length > 1">
+            <div class="bw-bar-wrap" *ngFor="let p of summary.bodyweightSeries">
+              <div class="bw-bar" [style.height.%]="bwHeight(p.weight)" [title]="p.weight + ' kg'"></div>
+            </div>
+          </div>
+
+          <div class="bw-form">
+            <input class="glass-input" type="number" min="1" step="0.1" placeholder="Weight (kg)" [(ngModel)]="newWeight">
+            <button class="glass-btn glass-btn-blue glass-btn-sm" (click)="saveWeight()" [disabled]="isSavingWeight">
+              <span *ngIf="!isSavingWeight">Save</span>
               <ion-spinner *ngIf="isSavingWeight" name="crescent" style="width:14px;height:14px;"></ion-spinner>
             </button>
           </div>
 
-          <div class="bw-entry" *ngFor="let e of bwEntries.slice(0, 5)">
-            <span>{{ fmtDate(e.weighedOn) }}</span>
-            <span class="bw-entry-weight">{{ e.weight }} kg</span>
-            <button class="glass-icon-btn sm" (click)="deleteWeight(e.id)">
-              <ion-icon name="trash-outline"></ion-icon>
-            </button>
+          <div class="bw-history" *ngIf="summary.bodyweightSeries.length > 0">
+            <div class="bw-row" *ngFor="let p of bodyweightRecent()">
+              <span class="text-muted">{{ fmtDate(p.weighedOn) }}</span>
+              <span class="bw-row-val">{{ p.weight }} kg</span>
+              <button class="glass-icon-btn sm" (click)="deleteWeight(p)" *ngIf="p.id"><ion-icon name="trash-outline"></ion-icon></button>
+            </div>
           </div>
         </div>
 
-        <!-- Historial de sesiones -->
         <div class="glass-card">
           <div class="card-title">
-            <ion-icon name="calendar-outline" class="icon" style="color: #60a5fa;"></ion-icon>
+            <ion-icon name="calendar-outline" class="icon" style="color:#a78bfa;"></ion-icon>
             <h3>Recent sessions</h3>
           </div>
-
-          <div *ngIf="recentWorkouts.length === 0" class="empty-state">
-            <ion-icon name="barbell-outline" class="empty-icon"></ion-icon>
-            <p>No finished sessions yet.</p>
-            <button class="glass-btn glass-btn-sm" style="margin-top:8px;" (click)="irASesion()">
-              <ion-icon name="play-outline"></ion-icon> Start now
-            </button>
-          </div>
-
-          <div class="wo-row" *ngFor="let w of recentWorkouts">
-            <div class="wo-row-head" (click)="toggleWorkout(w.id)">
-              <div class="glass-row-main">
-                <span class="glass-row-title">{{ w.name }}</span>
-                <span class="glass-row-sub">
-                  {{ fmtDate(w.finishedAt || w.startedAt) }} · {{ fmtDuration(w.durationSec) }}
-                  · {{ workoutSets(w) }} sets · {{ workoutVolume(w) | number: '1.0-0' }} kg
-                </span>
-              </div>
-              <ion-icon [name]="expandedWorkout === w.id ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+          <div class="history-row" *ngFor="let w of recentWorkouts">
+            <div class="history-main">
+              <span class="history-name">{{ w.name }}</span>
+              <span class="text-muted">
+                {{ fmtDate(w.finishedAt || w.startedAt) }} · {{ fmtDuration(w.durationSec) }}
+              </span>
             </div>
-
-            <div class="wo-detail" *ngIf="expandedWorkout === w.id">
-              <div class="wo-entry" *ngFor="let en of w.entries">
-                <div class="wo-entry-head">
-                  <span class="wo-entry-name">{{ en.name }}</span>
-                  <span class="wo-entry-rows" *ngIf="workRows(en).length">
-                    {{ workRows(en).length }} sets
-                  </span>
-                </div>
-                <div class="wo-set" *ngFor="let row of workRows(en)">
-                  {{ row.w }} kg × {{ row.r }}
-                </div>
-                <p class="text-muted" *ngIf="workRows(en).length === 0" style="margin:2px 0 0 0;">
-                  No sets logged
-                </p>
-              </div>
+            <div class="history-stats">
+              <span class="glass-badge">{{ w.entries.length }} exercises</span>
+              <span class="text-muted" style="font-size:11px;">
+                · {{ workoutSets(w) }} sets · {{ workoutVolume(w) | number: '1.0-0' }} kg
+              </span>
             </div>
           </div>
+          <p class="text-muted" *ngIf="recentWorkouts.length === 0">No sessions yet. Start training from the Start tab.</p>
         </div>
       </ng-container>
     </div>
   </div>
-
 </ion-content>

@@ -1,4 +1,4 @@
-<ion-content [fullscreen]="true" class="start-content">
+﻿<ion-content [fullscreen]="true" class="start-content">
 
   <!-- Fondo liquid glass -->
   <div class="gym-bg gym-bg-1"></div>
@@ -9,7 +9,7 @@
     <!-- Barra superior -->
     <div class="gym-navbar">
       <div class="gym-nav-brand">
-        <span>🏋️</span>
+        <span>🏃</span>
         <span class="gym-nav-title">{{ workout ? workout.name : 'Train' }}</span>
       </div>
       <div class="gym-nav-actions">
@@ -31,14 +31,24 @@
       <div class="glass-card" *ngIf="errorMessage">
         <p style="margin:0; color:#f87171; font-size:12px;">{{ errorMessage }}</p>
       </div>
+      <div class="glass-card" *ngIf="successMessage">
+        <p style="margin:0; color:#4ade80; font-size:12px;">{{ successMessage }}</p>
+      </div>
+      <div class="glass-card" *ngIf="!network.online()">
+        <p style="margin:0; color:#fbbf24; font-size:12px;">Offline mode: active session can continue locally. Starting new sessions and catalog loading require connection.</p>
+      </div>
 
-      <!-- ============ SIN SESIÓN: elegir entrenamiento ============ -->
+      <!-- ============ NO SESSION: choose workout ============ -->
       <ng-container *ngIf="!isLoading && !workout">
 
         <div class="header-section">
           <span class="glass-badge">{{ home?.dayName || 'Today' }}</span>
           <h2>What are we training today?</h2>
           <p>Pick a routine from your plan or start a free session.</p>
+        </div>
+
+        <div class="glass-card" *ngIf="location.gymLocation()">
+          <p style="margin:0; font-size:12px; opacity:.9;">Location context: <strong>{{ location.state() }}</strong><span *ngIf="location.distanceM() !== null"> ({{ location.distanceM() | number:'1.0-0' }}m from gym)</span>. {{ location.isAtGym() ? 'You are at/near your gym - great time to start.' : 'You are away from your saved gym; you can still plan or review.' }}</p>
         </div>
 
         <!-- Today's routines -->
@@ -53,7 +63,7 @@
               <span class="glass-row-title">{{ r.name }}</span>
               <span class="glass-row-sub">{{ r.exerciseCount }} exercises</span>
             </div>
-            <button class="glass-btn glass-btn-sm" (click)="startSession(r.id)" [disabled]="isStarting">
+            <button class="glass-btn glass-btn-sm" (click)="startSession(r.id)" [disabled]="isStarting || !network.online()">
               <ion-icon name="play-outline"></ion-icon>
             </button>
           </div>
@@ -81,13 +91,13 @@
               <span class="glass-row-title">{{ r.name }}</span>
               <span class="glass-row-sub">{{ r.exercises.length }} exercises</span>
             </div>
-            <button class="glass-btn glass-btn-sm" (click)="startSession(r.id)" [disabled]="isStarting">
+            <button class="glass-btn glass-btn-sm" (click)="startSession(r.id)" [disabled]="isStarting || !network.online()">
               <ion-icon name="play-outline"></ion-icon>
             </button>
           </div>
         </div>
 
-        <!-- Sesión libre -->
+        <!-- Free session -->
         <div class="glass-card">
           <div class="card-title">
             <ion-icon name="flame-outline" class="icon" style="color: #fbbf24;"></ion-icon>
@@ -96,17 +106,31 @@
           <p class="text-muted" style="margin:0 0 10px 0;">
             Start without a routine and add exercises from the catalog as you go.
           </p>
-          <button class="glass-btn glass-btn-blue" (click)="startSession(null)" [disabled]="isStarting">
+          <button class="glass-btn glass-btn-blue" (click)="startSession(null)" [disabled]="isStarting || !network.online()">
             <span *ngIf="!isStarting"><ion-icon name="play-outline"></ion-icon> Train free</span>
             <ion-spinner *ngIf="isStarting" name="crescent" style="width:16px;height:16px;"></ion-spinner>
           </button>
         </div>
       </ng-container>
 
-      <!-- ============ SESIÓN ACTIVA ============ -->
+      <!-- ============ ACTIVE SESSION ============ -->
       <ng-container *ngIf="!isLoading && workout">
 
-        <!-- Resumen de sesión -->
+        <div class="glass-card">
+          <div class="card-title">
+            <ion-icon name="phone-portrait-outline" class="icon" style="color:#fbbf24;"></ion-icon>
+            <h3>Shake to start rest</h3>
+            <span class="glass-badge" [class.amber]="!motion.listening()">{{ motion.listening() ? 'Sensor active' : 'Sensor off' }}</span>
+          </div>
+          <p class="text-muted" style="margin:0 0 10px 0;">Uses your device accelerometer. Shake your phone during a workout to start the current exercise rest timer.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="glass-btn glass-btn-sm" [class.glass-btn-blue]="!motion.listening()" (click)="toggleShakeSensor()">{{ motion.listening() ? 'Disable sensor' : 'Enable sensor' }}</button>
+            <span class="text-muted" style="font-size:12px;" *ngIf="motion.lastShakeAt()">Last shake: {{ motion.lastShakeAt() | date:'HH:mm:ss' }}</span>
+          </div>
+          <p *ngIf="motion.lastError()" style="margin:8px 0 0; font-size:12px; color:#f87171;">{{ motion.lastError() }}</p>
+        </div>
+
+        <!-- Session summary -->
         <div class="glass-card session-summary">
           <div class="stats-grid session-grid">
             <div class="stat-item">
@@ -133,7 +157,7 @@
           <div class="card-title">
             <ion-icon name="barbell-outline" class="icon" style="color: #60a5fa;"></ion-icon>
             <h3>Exercises ({{ workout.entries.length }})</h3>
-            <button class="glass-btn glass-btn-blue glass-btn-sm card-title-action" (click)="openPicker()">
+            <button class="glass-btn glass-btn-blue glass-btn-sm card-title-action" (click)="openPicker()" [disabled]="!network.online()">
               <span style="display:flex;align-items:center;gap:4px;"><ion-icon name="add-outline"></ion-icon> Add</span>
             </button>
           </div>
@@ -141,13 +165,12 @@
           <div *ngIf="workout.entries.length === 0" class="empty-state">
             <ion-icon name="barbell-outline" class="empty-icon"></ion-icon>
             <p>No exercises yet. Add the first one from the catalog.</p>
-            <button class="glass-btn glass-btn-sm" style="margin-top:8px;" (click)="openPicker()">
+            <button class="glass-btn glass-btn-sm" style="margin-top:8px;" (click)="openPicker()" [disabled]="!network.online()">
               <ion-icon name="add-outline"></ion-icon> Add exercise
             </button>
           </div>
 
           <div class="ex-card" *ngFor="let en of workout.entries; let i = index">
-
             <div class="ex-card-head" (click)="toggleExpanded(i)">
               <div class="ex-card-title">
                 <span class="ex-name">{{ en.name }}</span>
@@ -156,11 +179,8 @@
                   · {{ doneRows(en) }}/{{ en.cfg.sets }} sets
                 </span>
               </div>
-              <span class="glass-badge" *ngIf="doneRows(en) >= en.cfg.sets">✔</span>
-              <ion-icon
-                class="ex-chevron"
-                [name]="expanded === i ? 'chevron-up-outline' : 'chevron-down-outline'">
-              </ion-icon>
+              <span class="glass-badge" *ngIf="doneRows(en) >= en.cfg.sets">✓</span>
+              <ion-icon class="ex-chevron" [name]="expanded === i ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
             </div>
 
             <div class="glass-progress ex-progress">
@@ -168,7 +188,6 @@
             </div>
 
             <div class="ex-card-body" *ngIf="expanded === i">
-
               <div class="last-hint">
                 <ion-icon name="trending-up-outline"></ion-icon>
                 <span *ngIf="en.last">Last record: {{ en.last.w }} kg × {{ en.last.r }}</span>
@@ -176,29 +195,22 @@
                 <span class="glass-badge amber" *ngIf="en.note">{{ en.note }}</span>
               </div>
 
-              <!-- Logged sets -->
               <div class="set-row" *ngFor="let row of en.rows; let j = index" [class.warmup]="row.phase === 'warmup'">
                 <span class="set-num">{{ j + 1 }}</span>
                 <span class="set-val">{{ row.w }} kg × {{ row.r }}</span>
                 <span class="glass-badge amber" *ngIf="row.phase === 'warmup'">Warm-up</span>
                 <span class="glass-badge" *ngIf="isPr(en, row)">PR!</span>
-                <button class="glass-icon-btn sm" (click)="removeRow(en, j)">
-                  <ion-icon name="close-outline"></ion-icon>
-                </button>
+                <button class="glass-icon-btn sm" (click)="removeRow(en, j)"><ion-icon name="close-outline"></ion-icon></button>
               </div>
 
-              <p class="text-muted" *ngIf="en.rows.length === 0" style="margin:6px 0;">
-                You haven't logged any sets for this exercise yet.
-              </p>
+              <p class="text-muted" *ngIf="en.rows.length === 0" style="margin:6px 0;">You haven't logged any sets for this exercise yet.</p>
 
-              <!-- Weight/reps steppers -->
               <div class="stepper-grid">
                 <div class="stepper">
                   <label class="glass-label">Weight (kg)</label>
                   <div class="stepper-ctrl">
                     <button class="glass-icon-btn sm" (click)="bumpWeight(en, -2.5)">−</button>
-                    <input class="stepper-input" type="number" min="0" step="0.5"
-                           [ngModel]="draftFor(en).w" (ngModelChange)="setDraftW(en, $event)">
+                    <input class="stepper-input" type="number" min="0" step="0.5" [ngModel]="draftFor(en).w" (ngModelChange)="setDraftW(en, $event)">
                     <button class="glass-icon-btn sm" (click)="bumpWeight(en, 2.5)">+</button>
                   </div>
                 </div>
@@ -206,8 +218,7 @@
                   <label class="glass-label">Reps</label>
                   <div class="stepper-ctrl">
                     <button class="glass-icon-btn sm" (click)="bumpReps(en, -1)">−</button>
-                    <input class="stepper-input" type="number" min="1" step="1"
-                           [ngModel]="draftFor(en).r" (ngModelChange)="setDraftR(en, $event)">
+                    <input class="stepper-input" type="number" min="1" step="1" [ngModel]="draftFor(en).r" (ngModelChange)="setDraftR(en, $event)">
                     <button class="glass-icon-btn sm" (click)="bumpReps(en, 1)">+</button>
                   </div>
                 </div>
@@ -222,9 +233,7 @@
               </div>
 
               <div class="set-actions">
-                <button class="glass-btn glass-btn-ghost glass-btn-sm" (click)="addRow(en, true)">
-                  Warm-up
-                </button>
+                <button class="glass-btn glass-btn-ghost glass-btn-sm" (click)="addRow(en, true)">Warm-up</button>
                 <button class="glass-btn set-main-btn" (click)="addRow(en)">
                   <ion-icon name="checkmark-outline"></ion-icon> Complete set
                 </button>
@@ -243,19 +252,14 @@
             <ion-icon name="save-outline" class="icon" style="color: #94a3b8;"></ion-icon>
             <h3>Session notes</h3>
           </div>
-          <textarea class="glass-input" rows="2" placeholder="How are you feeling? Quick notes..."
-                    [ngModel]="workout.notes" (ngModelChange)="onNotes($event)"></textarea>
-          <p class="text-muted" style="margin:6px 0 0 0;">
-            Saved automatically after each set.
-          </p>
+          <textarea class="glass-input" rows="2" placeholder="How are you feeling? Quick notes..." [ngModel]="workout.notes" (ngModelChange)="onNotes($event)"></textarea>
+          <p class="text-muted" style="margin:6px 0 0 0;">Saved automatically after each set.</p>
         </div>
 
         <!-- Finish -->
         <div class="glass-card">
           <button class="glass-btn finish-btn" (click)="finish()" [disabled]="isFinishing">
-            <span *ngIf="!isFinishing" style="display:flex;align-items:center;gap:6px;">
-              <ion-icon name="stop-outline"></ion-icon> Finish session
-            </span>
+            <span *ngIf="!isFinishing" style="display:flex;align-items:center;gap:6px;"><ion-icon name="stop-outline"></ion-icon> Finish session</span>
             <ion-spinner *ngIf="isFinishing" name="crescent" style="width:16px;height:16px;"></ion-spinner>
           </button>
           <button class="glass-btn glass-btn-danger" style="margin-top:8px;" (click)="discard()">
@@ -277,9 +281,7 @@
         <button class="glass-btn glass-btn-sm" (click)="stopRest()">Skip</button>
       </div>
     </div>
-    <div class="glass-progress">
-      <div class="glass-progress-fill" [style.width.%]="restPct()"></div>
-    </div>
+    <div class="glass-progress"><div class="glass-progress-fill" [style.width.%]="restPct()"></div></div>
   </div>
 
   <!-- Exercise picker -->
@@ -287,52 +289,31 @@
   <div class="glass-sheet" *ngIf="pickerOpen">
     <div class="glass-sheet-header">
       <h3>Add exercise</h3>
-      <button class="glass-icon-btn sm" (click)="closePicker()">
-        <ion-icon name="close-outline"></ion-icon>
-      </button>
+      <button class="glass-icon-btn sm" (click)="closePicker()"><ion-icon name="close-outline"></ion-icon></button>
     </div>
     <app-exercise-picker (picked)="onExercisePicked($event)" (closed)="closePicker()"></app-exercise-picker>
   </div>
 
-  <!-- Recap de sesión terminada -->
+  <!-- Recap -->
   <div class="glass-sheet-backdrop" *ngIf="recap"></div>
   <div class="glass-sheet recap-sheet" *ngIf="recap">
     <div class="recap-emoji">🎉</div>
     <h3 class="recap-title">Session complete!</h3>
     <p class="text-muted">{{ recap.name }}</p>
-
     <div class="recap-grid">
-      <div class="stat-item">
-        <span class="stat-label">Duration</span>
-        <span class="stat-value">{{ fmtDuration(recap.durationSec || 0) }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Sets</span>
-        <span class="stat-value">{{ recapSets() }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Volume</span>
-        <span class="stat-value">{{ recapVolume() | number: '1.0-0' }} kg</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">PRs</span>
-        <span class="stat-value highlight">{{ recapPrs() }}</span>
-      </div>
+      <div class="stat-item"><span class="stat-label">Duration</span><span class="stat-value">{{ fmtDuration(recap.durationSec || 0) }}</span></div>
+      <div class="stat-item"><span class="stat-label">Sets</span><span class="stat-value">{{ recapSets() }}</span></div>
+      <div class="stat-item"><span class="stat-label">Volume</span><span class="stat-value">{{ recapVolume() | number: '1.0-0' }} kg</span></div>
+      <div class="stat-item"><span class="stat-label">PRs</span><span class="stat-value highlight">{{ recapPrs() }}</span></div>
     </div>
-
     <div class="recap-ex" *ngFor="let en of recap.entries">
       <span class="recap-ex-name">{{ en.name }}</span>
-      <span class="recap-ex-meta">
-        {{ workRows(en).length }} sets · {{ entryVolume(en) | number: '1.0-0' }} kg
-      </span>
+      <span class="recap-ex-meta">{{ workRows(en).length }} sets · {{ entryVolume(en) | number: '1.0-0' }} kg</span>
     </div>
-
     <button class="glass-btn glass-btn-blue" style="margin-top:14px;" (click)="goRecap('stats')">
       <span style="display:flex;align-items:center;gap:6px;"><ion-icon name="ribbon-outline"></ion-icon> View stats</span>
     </button>
-    <button class="glass-btn glass-btn-ghost" style="margin-top:8px;" (click)="goRecap('home')">
-      Back to home
-    </button>
+    <button class="glass-btn glass-btn-ghost" style="margin-top:8px;" (click)="goRecap('home')">Back to home</button>
   </div>
 
 </ion-content>

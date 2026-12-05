@@ -1,30 +1,17 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonContent, IonIcon, IonSpinner, ViewWillEnter } from '@ionic/angular';
-import { Router } from '@angular/router';
+import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  statsChartOutline,
-  barChartOutline,
-  ribbonOutline,
-  scaleOutline,
-  flameOutline,
-  trendingUpOutline,
-  timeOutline,
-  chevronDownOutline,
-  chevronUpOutline,
-  addOutline,
-  trashOutline,
-  checkmarkOutline,
-  calendarOutline,
-  barbellOutline,
-  refreshOutline,
+  flameOutline, barbellOutline, trendingUpOutline, scaleOutline, calendarOutline,
+  trophyOutline, checkmarkCircleOutline, refreshOutline, trashOutline,
 } from 'ionicons/icons';
 import { GymApiService } from '../services/gym-api.service';
-import { BodyweightEntry, StatsSummary, Workout } from '../services/gym.models';
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { ApiCacheService } from '../services/api-cache.service';
+import { NetworkService } from '../services/network.service';
+import { OfflineSyncService } from '../services/offline-sync.service';
+import { StatsSummary, Workout, SetRow } from '../services/gym.models';
 
 @Component({
   selector: 'app-stats',
@@ -35,195 +22,104 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class StatsPage implements OnInit, ViewWillEnter {
+export class StatsPage implements OnInit {
   summary: StatsSummary | null = null;
   recentWorkouts: Workout[] = [];
-  bwEntries: BodyweightEntry[] = [];
-
-  private skipNextEnter = false;
-
-  weightInput = '';
-  expandedWorkout: string | null = null;
-
   isLoading = false;
   isSavingWeight = false;
   errorMessage = '';
   successMessage = '';
+  offlineNotice = '';
+  newWeight = '';
 
-  constructor(
-    private readonly gymApi: GymApiService,
-    private readonly router: Router,
-  ) {
-    addIcons({
-      statsChartOutline,
-      barChartOutline,
-      ribbonOutline,
-      scaleOutline,
-      flameOutline,
-      trendingUpOutline,
-      timeOutline,
-      chevronDownOutline,
-      chevronUpOutline,
-      addOutline,
-      trashOutline,
-      checkmarkOutline,
-      calendarOutline,
-      barbellOutline,
-      refreshOutline,
-    });
+  private readonly cache = inject(ApiCacheService);
+  readonly network = inject(NetworkService);
+  readonly sync = inject(OfflineSyncService);
+
+  constructor(private readonly gymApi: GymApiService) {
+    addIcons({ flameOutline, barbellOutline, trendingUpOutline, scaleOutline, calendarOutline, trophyOutline, checkmarkCircleOutline, refreshOutline, trashOutline });
   }
 
-  ngOnInit() {
-    this.skipNextEnter = true;
-    this.refresh();
-  }
-
-  ionViewWillEnter() {
-    if (this.skipNextEnter) {
-      this.skipNextEnter = false;
-      return;
-    }
-    this.refresh();
-  }
+  ngOnInit() { void this.refresh(); }
+  ionViewWillEnter() { void this.refresh(); }
 
   async refresh() {
-    this.isLoading = true;
+    this.isLoading = !this.summary;
     this.errorMessage = '';
+    this.offlineNotice = '';
     try {
-      const [{ summary, recentWorkouts }, { entries }] = await Promise.all([
-        this.gymApi.getStatsSummary(),
-        this.gymApi.getBodyweight(60),
-      ]);
-      this.summary = summary;
-      this.recentWorkouts = recentWorkouts;
-      this.bwEntries = entries;
-      this.weightInput = summary.bodyweight ? String(summary.bodyweight.weight) : '';
+      const res = await this.cache.getStats();
+      this.summary = res.data.summary;
+      this.recentWorkouts = res.data.recentWorkouts || [];
+      if (res.fromCache) this.offlineNotice = 'Showing cached stats. Connect to refresh latest data.';
     } catch (error: any) {
-      this.errorMessage = error?.error?.message || 'Could not load the stats.';
+      this.errorMessage = error?.error?.message || error?.message || 'Could not load the stats.';
     } finally {
       this.isLoading = false;
     }
   }
 
-  // -- Formato --------------------------------------------------------------
-
-  fmtDate(iso: string | null | undefined): string {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '';
-    return `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  private workRows(w: Workout) {
+    const rows: SetRow[] = [];
+    w.entries.forEach((en) => en.rows.forEach((r) => { if (r.phase !== 'warmup') rows.push(r); }));
+    return rows;
   }
 
-  fmtDuration(sec: number | null | undefined): string {
-    const s = Math.max(0, Math.floor(sec || 0));
-    const h = Math.floor(s / 3600);
-    const m = Math.round((s % 3600) / 60);
-    if (h > 0) return `${h} h ${m} min`;
-    if (m > 0) return `${m} min`;
-    return `${s} s`;
+  workoutVolume(w: Workout): number { return this.workRows(w).reduce((v, r) => v + (Number(r.w) || 0) * (Number(r.r) || 0), 0); }
+  workoutSets(w: Workout): number { return this.workRows(w).length; }
+  volHeight(vol: number): number { if (!this.summary) return 0; const max = Math.max(1, ...this.summary.weeklyVolume.map((w) => w.volume)); return Math.round((vol / max) * 100); }
+  shortVol(vol: number): string { if (vol >= 1000) return `${(vol / 1000).toFixed(1)}k`; return String(Math.round(vol)); }
+  weekLabel(iso: string): string { const d = new Date(iso); return `${d.getDate()}/${d.getMonth() + 1}`; }
+
+  private bwPoints(): { id?: string; weighedOn: string; weight: number }[] {
+    if (!this.summary) return [];
+    const pts = (this.summary.bodyweightSeries || []).map((p: any) => ({ ...p }));
+    const cur = this.summary.bodyweight;
+    if (cur && !pts.some((p) => p.weighedOn === cur.weighedOn)) pts.push({ id: cur.id, weighedOn: cur.weighedOn, weight: cur.weight });
+    pts.sort((a, b) => a.weighedOn.localeCompare(b.weighedOn));
+    return pts;
   }
-
-  fmtTime(iso: string | null | undefined): string {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  }
-
-  // -- Weekly volume -------------------------------------------------------
-
-  maxWeeklyVolume(): number {
-    return Math.max(1, ...(this.summary?.weeklyVolume || []).map((w) => w.volume));
-  }
-
-  barHeightPct(volume: number): number {
-    return Math.max(2, Math.round((volume / this.maxWeeklyVolume()) * 100));
-  }
-
-  weekLabel(iso: string): string {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '';
-    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-  }
-
-  // -- Body weight ---------------------------------------------------------
-
-  bwPoints(): string {
-    const series = this.summary?.bodyweightSeries || [];
-    if (series.length < 2) return '';
-    const ws = series.map((s) => s.weight);
-    const min = Math.min(...ws);
-    const max = Math.max(...ws);
-    const range = max - min || 1;
-    return series
-      .map((s, i) => {
-        const x = (i / (series.length - 1)) * 100;
-        const y = 28 - ((s.weight - min) / range) * 24 - 2;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
-  }
-
-  bwDelta(): number | null {
-    const series = this.summary?.bodyweightSeries || [];
-    if (series.length < 2) return null;
-    const last = series[series.length - 1].weight;
-    const prev = series[series.length - 2].weight;
-    return Math.round((last - prev) * 10) / 10;
-  }
+  bodyweightRecent() { return [...this.bwPoints()].reverse().slice(0, 8); }
+  bwHeight(weight: number): number { const pts = this.bwPoints(); if (pts.length === 0) return 0; const vals = pts.map((p) => p.weight); const min = Math.min(...vals); const max = Math.max(...vals); const span = max - min || 1; return 20 + Math.round(((weight - min) / span) * 80); }
+  bwDelta(): number | null { const pts = this.bwPoints(); if (pts.length < 2) return null; return Math.round((pts[pts.length - 1].weight - pts[0].weight) * 10) / 10; }
 
   async saveWeight() {
-    const weight = Number(this.weightInput);
-    if (!this.weightInput || !Number.isFinite(weight) || weight <= 0) {
-      this.errorMessage = 'Enter a valid weight.';
-      return;
-    }
-    this.isSavingWeight = true;
-    this.errorMessage = '';
-    this.successMessage = '';
+    const weight = parseFloat(this.newWeight);
+    if (!weight || weight <= 0 || weight > 500) { this.errorMessage = 'Enter a valid weight.'; return; }
+    this.isSavingWeight = true; this.errorMessage = ''; this.successMessage = '';
     try {
-      await this.gymApi.saveBodyweight(weight);
-      this.successMessage = 'Weight saved.';
-      setTimeout(() => (this.successMessage = ''), 2500);
+      const d = new Date();
+      const weighedOn = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const res = await this.cache.saveBodyweight(weight, weighedOn);
+      this.newWeight = '';
+      this.successMessage = res.queued ? 'Weight saved locally and queued for sync.' : 'Weight saved.';
       await this.refresh();
+      setTimeout(() => (this.successMessage = ''), 3000);
     } catch (error: any) {
-      this.errorMessage = error?.error?.message || 'Could not save the weight.';
-    } finally {
-      this.isSavingWeight = false;
-    }
+      this.errorMessage = error?.error?.message || error?.message || 'Could not save the weight.';
+    } finally { this.isSavingWeight = false; }
   }
 
-  async deleteWeight(id: string) {
-    if (!window.confirm('Delete this weight entry?')) return;
+  async deleteWeight(entry: any) {
+    if (!entry?.id) return;
     try {
-      await this.gymApi.deleteBodyweight(id);
+      await this.cache.deleteBodyweight(entry.id);
+      this.successMessage = 'Entry removed.';
       await this.refresh();
+      setTimeout(() => (this.successMessage = ''), 2000);
     } catch (error: any) {
-      this.errorMessage = error?.error?.message || 'Could not delete the entry.';
+      this.errorMessage = error?.error?.message || error?.message || 'Could not delete the entry.';
     }
   }
 
-  // -- Sesiones ---------------------------------------------------------------
-
-  workRows(entry: { rows: { w: number; r: number; phase: string }[] }): { w: number; r: number }[] {
-    return entry.rows.filter((r) => r.phase !== 'warmup');
+  fmtDate(iso: string | null): string {
+    if (!iso) return '';
+    const d = new Date(iso.includes('T') ? iso : iso + 'T00:00:00');
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
   }
-
-  workoutVolume(w: Workout): number {
-    return w.entries.reduce(
-      (v, en) => v + this.workRows(en).reduce((s, r) => s + (Number(r.w) || 0) * (Number(r.r) || 0), 0),
-      0,
-    );
-  }
-
-  workoutSets(w: Workout): number {
-    return w.entries.reduce((n, en) => n + this.workRows(en).length, 0);
-  }
-
-  toggleWorkout(id: string) {
-    this.expandedWorkout = this.expandedWorkout === id ? null : id;
-  }
-
-  irASesion() {
-    this.router.navigateByUrl('/tabs/start');
+  fmtDuration(sec: number | null): string {
+    if (!sec) return '-';
+    const m = Math.floor(sec / 60);
+    return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`;
   }
 }

@@ -1,0 +1,45 @@
+﻿<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-title>Context & Settings</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="context-content">
+  <div class="gym-page-wrapper"><div class="gym-container">
+    <div class="glass-card">
+      <div class="card-title"><ion-icon name="cloud-outline" class="icon"></ion-icon><h3>Connectivity</h3></div>
+      <p>Status: <strong>{{ network.online() ? 'Online' : 'Offline' }}</strong> ({{ network.connectionType() }})</p>
+      <p *ngIf="sync.pendingCount() > 0">{{ sync.pendingCount() }} pending change(s) waiting for sync.</p>
+      <p *ngIf="sync.lastSyncAt()">Last sync: {{ sync.lastSyncAt() | date:'medium' }}</p>
+      <p *ngIf="sync.lastError()" style="color:#f87171;">Sync error: {{ sync.lastError() }}</p>
+      <button class="glass-btn glass-btn-blue" (click)="syncNow()" [disabled]="!network.online() || sync.syncing()">{{ sync.syncing() ? 'Syncing...' : 'Sync now' }}</button>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title"><ion-icon name="location-outline" class="icon"></ion-icon><h3>Gym Location (Geolocation)</h3></div>
+      <p class="text-muted">Used for context-aware behavior: the app detects if you are at/near your saved gym.</p>
+      <p *ngIf="location.gymLocation() as gym">Saved: {{ gym.label || 'My gym' }} ({{ gym.lat | number:'1.4-4' }}, {{ gym.lng | number:'1.4-4' }}), radius {{ gym.radiusM }}m.</p>
+      <p *ngIf="location.distanceM() !== null">Current distance: {{ location.distanceM() | number:'1.0-0' }} m. State: <strong>{{ location.state() }}</strong>.</p>
+      <p *ngIf="location.lastError()" style="color:#f87171;">{{ location.lastError() }}</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="glass-btn glass-btn-blue" (click)="saveGym()">Save current location as gym</button>
+        <button class="glass-btn glass-btn-ghost" (click)="refresh()">Refresh location</button>
+        <button class="glass-btn glass-btn-danger" (click)="clearGym()" *ngIf="location.gymLocation()">Clear</button>
+      </div>
+      <p class="text-muted" style="margin-top:8px; font-size:12px;">Permission: {{ location.permission() }}. If denied, enable location in device settings.</p>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title"><ion-icon name="phone-portrait-outline" class="icon"></ion-icon><h3>Motion Sensor</h3></div>
+      <p class="text-muted">Accelerometer is used in Start session: "Shake to start rest timer".</p>
+      <p>Permission: {{ motion.permission() }}. Supported: {{ motion.supported() ? 'yes' : 'no/blocked' }}.</p>
+      <p *ngIf="motion.lastError()" style="color:#f87171;">{{ motion.lastError() }}</p>
+      <button class="glass-btn glass-btn-blue" (click)="requestMotion()">Request/check sensor permission</button>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title"><ion-icon name="shield-checkmark-outline" class="icon"></ion-icon><h3>Delivery Notes</h3></div>
+      <p class="text-muted">This screen exists for the final delivery rubric: geolocation, sensor, permissions, offline/sync and context status are visible and testable here.</p>
+    </div>
+  </div></div>
+</ion-content>

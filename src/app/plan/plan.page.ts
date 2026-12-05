@@ -1,31 +1,19 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { addIcons } from 'ionicons';
 import {
-  calendarOutline,
-  addOutline,
-  trashOutline,
-  copyOutline,
-  sparklesOutline,
-  closeOutline,
-  checkmarkOutline,
-  barbellOutline,
-  chevronForwardOutline,
-  swapVerticalOutline,
+  calendarOutline, addOutline, trashOutline, copyOutline, sparklesOutline, closeOutline,
+  checkmarkOutline, barbellOutline, chevronForwardOutline, swapVerticalOutline,
 } from 'ionicons/icons';
 import { GymApiService } from '../services/gym-api.service';
+import { ApiCacheService } from '../services/api-cache.service';
+import { NetworkService } from '../services/network.service';
 import { Routine } from '../services/gym.models';
 
-interface StarterOption {
-  id: string;
-  label: string;
-  description: string;
-  days: number;
-}
-
+interface StarterOption { id: string; label: string; description: string; days: number; }
 const DAY_KEYS = [1, 2, 3, 4, 5, 6, 7];
 
 @Component({
@@ -40,150 +28,97 @@ const DAY_KEYS = [1, 2, 3, 4, 5, 6, 7];
 export class PlanPage implements OnInit {
   routines: Routine[] = [];
   week: Record<string, string[]> = {};
-  dayNames: Record<string, string> = {
-    1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday',
-  };
+  dayNames: Record<string, string> = { 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday' };
+  dayShort: Record<number, string> = { 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun' };
   dayKeys = DAY_KEYS;
-  today = 1;
-
+  todayDay = 1;
   isLoading = false;
   errorMessage = '';
   successMessage = '';
-
+  offlineNotice = '';
+  sheetOpen = false;
+  starterOpen = false;
   selectedDay: number | null = null;
-  starterSheetOpen = false;
-  loadingStarter: string | null = null;
-
-  starterOptions: StarterOption[] = [
+  starterPlans: StarterOption[] = [
     { id: 'ppl', label: 'Push / Pull / Legs', description: '3 days · push, pull and legs', days: 3 },
     { id: 'upper-lower', label: 'Upper / Lower', description: '4 days · alternating upper body and legs', days: 4 },
     { id: 'full-body', label: 'Full Body', description: '3 days · full body', days: 3 },
     { id: '5x5', label: '5x5 Strength', description: '3 days · barbell basics', days: 3 },
   ];
 
+  readonly network = inject(NetworkService);
+  private readonly cache = inject(ApiCacheService);
+
   constructor(private readonly gymApi: GymApiService, private readonly router: Router) {
-    addIcons({
-      calendarOutline, addOutline, trashOutline, copyOutline, sparklesOutline,
-      closeOutline, checkmarkOutline, barbellOutline, chevronForwardOutline, swapVerticalOutline,
-    });
+    addIcons({ calendarOutline, addOutline, trashOutline, copyOutline, sparklesOutline, closeOutline, checkmarkOutline, barbellOutline, chevronForwardOutline, swapVerticalOutline });
   }
 
-  ngOnInit() {
-    const now = new Date();
-    this.today = ((now.getDay() + 6) % 7) + 1;
-    this.load();
+  ngOnInit() { const js = new Date().getDay(); this.todayDay = js === 0 ? 7 : js; void this.load(); }
+  ionViewWillEnter() { void this.load(); }
+
+  async load() {
+    this.isLoading = !this.routines.length;
+    this.errorMessage = ''; this.offlineNotice = '';
+    try {
+      const res = await this.cache.getRoutines();
+      this.routines = res.data.routines;
+      this.week = res.data.week || {};
+      if (res.fromCache) this.offlineNotice = 'Showing cached plan. Changes that modify routines require connection in this version.';
+    } catch (error: any) {
+      this.errorMessage = error?.error?.message || error?.message || 'Could not load the plan.';
+    } finally { this.isLoading = false; }
   }
 
-  ionViewWillEnter() {
-    this.load();
-  }
+  routinesForDay(day: number): Routine[] { const ids = this.week[String(day)] || []; return ids.map((id) => this.routines.find((r) => r.id === id)).filter((r): r is Routine => !!r); }
+  isAssigned(day: number, routineId: string): boolean { return (this.week[String(day)] || []).includes(routineId); }
 
-  load(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
-    this.gymApi.getRoutines().then(({ routines, week }) => {
-      this.routines = routines;
-      this.week = week;
-    }).catch((error: any) => {
-      this.errorMessage = error?.error?.message || 'Could not load the routines.';
-    }).finally(() => (this.isLoading = false));
-  }
-
-  routinesForDay(day: number): Routine[] {
-    const ids = this.week[String(day)] || [];
-    return ids.map((id) => this.routines.find((r) => r.id === id)).filter((r): r is Routine => !!r);
-  }
-
-  isAssigned(day: number, routineId: string): boolean {
-    return (this.week[String(day)] || []).includes(routineId);
-  }
+  openDaySheet(day: number) { this.selectedDay = day; this.sheetOpen = true; }
+  closeSheet() { this.sheetOpen = false; this.selectedDay = null; }
 
   async toggleAssignment(day: number, routineId: string) {
+    if (!this.network.online()) { this.errorMessage = 'Editing week plan requires internet connection.'; return; }
     const key = String(day);
-    const current = [...(this.week[key] || [])];
-    const at = current.indexOf(routineId);
-    if (at >= 0) current.splice(at, 1);
-    else current.push(routineId);
-    this.week[key] = current;
-    try {
-      const { week } = await this.gymApi.saveWeek(this.week);
-      this.week = week;
-    } catch (error: any) {
-      this.errorMessage = error?.error?.message || 'Could not update the week.';
-      this.load();
-    }
+    const ids = [...(this.week[key] || [])];
+    const idx = ids.indexOf(routineId);
+    if (idx >= 0) ids.splice(idx, 1); else ids.push(routineId);
+    this.week = { ...this.week, [key]: ids };
+    try { await this.gymApi.saveWeek(this.week); await this.cache.getWeek(); } catch (error: any) { this.errorMessage = error?.error?.message || 'Could not save the change.'; await this.load(); }
   }
 
-  openDay(day: number) {
-    this.selectedDay = day;
-  }
-
-  closeDay() {
-    this.selectedDay = null;
-  }
-
-  newRoutine() {
-    this.router.navigateByUrl('/tabs/plan/routine/new');
-  }
-
-  editRoutine(id: string) {
-    this.router.navigateByUrl(`/tabs/plan/routine/${id}`);
-  }
+  newRoutine() { if (!this.network.online()) { this.errorMessage = 'Creating routines requires internet connection.'; return; } this.router.navigateByUrl('/routine-edit/new'); }
+  editRoutine(id: string) { this.router.navigateByUrl(`/routine-edit/${id}`); }
 
   async duplicateRoutine(routine: Routine, event: Event) {
     event.stopPropagation();
+    if (!this.network.online()) { this.errorMessage = 'Duplicating routines requires internet connection.'; return; }
     try {
-      const copyName = routine.name.endsWith(')') ? `${routine.name} 2` : `${routine.name} (copy)`;
-      await this.gymApi.createRoutine(copyName, routine.emoji, routine.exercises);
-      this.successMessage = 'Routine duplicated.';
-      this.load();
-      setTimeout(() => (this.successMessage = ''), 2000);
-    } catch (error: any) {
-      this.errorMessage = error?.error?.message || 'Could not duplicate the routine.';
-    }
+      await this.gymApi.createRoutine(`${routine.name} (copy)`, routine.emoji, routine.exercises.map((e) => ({ ...e })));
+      this.flash('Routine duplicated.');
+      await this.load();
+    } catch (error: any) { this.errorMessage = error?.error?.message || 'Could not duplicate the routine.'; }
   }
 
   async deleteRoutine(routine: Routine, event: Event) {
     event.stopPropagation();
-    const ok = window.confirm(`Delete the routine "${routine.name}"? It will also be removed from the weekly plan.`);
-    if (!ok) return;
-    try {
-      await this.gymApi.deleteRoutine(routine.id);
-      this.load();
-    } catch (error: any) {
-      this.errorMessage = error?.error?.message || 'Could not delete the routine.';
-    }
+    if (!this.network.online()) { this.errorMessage = 'Deleting routines requires internet connection.'; return; }
+    if (!window.confirm(`Delete "${routine.name}"? This will also remove it from the week.`)) return;
+    try { await this.gymApi.deleteRoutine(routine.id); this.flash('Routine deleted.'); await this.load(); }
+    catch (error: any) { this.errorMessage = error?.error?.message || 'Could not delete the routine.'; }
   }
 
-  openStarterSheet() {
-    this.starterSheetOpen = true;
-  }
-
-  closeStarterSheet() {
-    this.starterSheetOpen = false;
-  }
+  openStarterSheet() { this.starterOpen = true; }
+  closeStarterSheet() { this.starterOpen = false; }
 
   async cargarStarter(planId: string) {
-    this.loadingStarter = planId;
+    if (!this.network.online()) { this.errorMessage = 'Loading starter plans requires internet connection.'; return; }
     try {
       await this.gymApi.loadStarterPlan(planId as any);
-      this.starterSheetOpen = false;
-      this.successMessage = 'Starter plan loaded into your week.';
-      this.load();
-      setTimeout(() => (this.successMessage = ''), 2500);
-    } catch (error: any) {
-      this.errorMessage = error?.error?.message || 'Could not load the plan.';
-    } finally {
-      this.loadingStarter = null;
-    }
+      this.starterOpen = false;
+      this.flash('Starter plan loaded. You can edit it to your liking.');
+      await this.load();
+    } catch (error: any) { this.errorMessage = error?.error?.message || 'Could not load the starter plan.'; }
   }
 
-  totalExercises(routine: Routine): number {
-    return routine.exercises.length;
-  }
-
-  routineSummary(routine: Routine): string {
-    const sets = routine.exercises.reduce((n, ex) => n + ex.sets, 0);
-    return `${routine.exercises.length} exercises · ${sets} sets`;
-  }
+  routineSummary(routine: Routine): string { const sets = routine.exercises.reduce((s, e) => s + (e.sets || 0), 0); return `${routine.exercises.length} exercises · ${sets} sets`; }
+  private flash(msg: string) { this.successMessage = msg; setTimeout(() => (this.successMessage = ''), 2500); }
 }

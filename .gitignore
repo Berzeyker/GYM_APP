@@ -1,4 +1,4 @@
-# Specifies intentionally untracked files to ignore when using Git
+﻿# Specifies intentionally untracked files to ignore when using Git
 # http://git-scm.com/docs/gitignore
 
 *~
@@ -73,9 +73,13 @@ src/assets/images/Backgrounds/backvideo2.mp4
 src/assets/images/Backgrounds/backvideo3.mp4
 src/assets/images/Backgrounds/backvideo4.mp4
 
-# Catálogo openGym: media pesada y volcados generados (se construyen con server/scripts/build-catalog.mjs)
+# CatÃ¡logo openGym: media pesada y volcados generados (se construyen con server/scripts/build-catalog.mjs)
 /server/public/ex/
 /server/data/catalog.json
 # Server dependencies
 /server/node_modules/
 /server/.env
+
+
+# Delivery binaries
+/evidence/*.apk

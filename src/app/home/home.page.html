@@ -1,4 +1,4 @@
-<ion-content [fullscreen]="true" class="home-content">
+﻿<ion-content [fullscreen]="true" class="home-content">
 
   <!-- Fondo liquid glass -->
   <div class="gym-bg gym-bg-1"></div>
@@ -9,7 +9,7 @@
     <!-- Barra superior -->
     <div class="gym-navbar">
       <div class="gym-nav-brand">
-        <span>⚡</span>
+        <span>💪</span>
         <span class="gym-nav-title">openGym Tracker</span>
       </div>
       <div class="gym-nav-actions">
@@ -29,12 +29,31 @@
         <p>Log your sets, follow your plan and keep your streak alive.</p>
       </div>
 
-      <!-- Error de conexión -->
+      <div class="glass-card context-card">
+        <div class="card-title">
+          <ion-icon name="location-outline" class="icon" style="color: #60a5fa;"></ion-icon>
+          <h3>Context Status</h3>
+          <span class="glass-badge" [class.amber]="!network.online()">{{ network.online() ? 'Online' : 'Offline' }}</span>
+        </div>
+        <p style="margin:0 0 8px 0; font-size:12px; opacity:.9;">{{ contextMessage() }}</p>
+        <p *ngIf="sync.pendingCount() > 0" style="margin:0 0 8px 0; font-size:12px; color:#fbbf24;">{{ sync.pendingCount() }} change(s) waiting to sync.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="glass-btn glass-btn-sm glass-btn-blue" (click)="saveGymLocation()">{{ location.gymLocation() ? 'Update gym location' : 'Set gym location' }}</button>
+          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="refreshContext()">Refresh context</button>`n          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="openContextDetails()">Details</button>`n          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="goToLibrary()">Exercises</button>
+        </div>
+        <p *ngIf="location.lastError()" style="margin:8px 0 0; font-size:12px; color:#f87171;">{{ location.lastError() }}</p>
+        <p *ngIf="location.gymLocation() as gym" style="margin:8px 0 0; font-size:12px; opacity:.75;">Gym: {{ gym.label || 'My gym' }} · {{ gym.radiusM }}m radius<span *ngIf="location.distanceM() !== null"> · {{ location.distanceM() | number:'1.0-0' }}m away</span></p>
+      </div>
+
+      <!-- Connection/data error -->
       <div class="glass-card" *ngIf="errorMessage">
         <p style="margin:0; color:#f87171; font-size:12px;">{{ errorMessage }}</p>
       </div>
+      <div class="glass-card" *ngIf="offlineNotice">
+        <p style="margin:0; color:#fbbf24; font-size:12px;">{{ offlineNotice }}</p>
+      </div>
 
-      <!-- Sesión en curso -->
+      <!-- SesiA3n en curso -->
       <div class="glass-card" *ngIf="home?.activeWorkout">
         <div class="card-title">
           <ion-icon name="play-outline" class="icon" style="color: #fbbf24;"></ion-icon>
@@ -65,7 +84,7 @@
               <span class="routine-name">{{ r.emoji }} {{ r.name }}</span>
               <span class="routine-status">{{ r.exerciseCount }} exercises</span>
             </div>
-            <button class="glass-btn glass-btn-sm" (click)="startRoutine(r.id)">Start</button>
+            <button class="glass-btn glass-btn-sm" (click)="startRoutine(r.id)" [disabled]="!network.online() && !home?.activeWorkout">Start</button>
           </div>
         </div>
 
@@ -78,7 +97,7 @@
         </div>
       </div>
 
-      <!-- Tarjeta de estadísticas -->
+      <!-- Stats -->
       <div class="glass-card">
         <div class="card-title">
           <ion-icon name="stats-chart-outline" class="icon" style="color: #4ade80;"></ion-icon>
@@ -105,7 +124,7 @@
         </div>
       </div>
 
-      <!-- Última sesión -->
+      <!-- Last session -->
       <div class="glass-card" *ngIf="home?.lastWorkout">
         <div class="card-title">
           <ion-icon name="trending-up-outline" class="icon" style="color: #60a5fa;"></ion-icon>
@@ -121,7 +140,7 @@
         </div>
       </div>
 
-      <!-- Registro Rápido de Peso -->
+      <!-- Body Weight Log -->
       <div class="glass-card">
         <div class="card-title">
           <ion-icon name="scale-outline" class="icon" style="color: #fbbf24;"></ion-icon>
@@ -155,3 +174,5 @@
     </div>
   </div>
 </ion-content>
+
+

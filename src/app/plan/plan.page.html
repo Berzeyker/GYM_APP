@@ -1,4 +1,4 @@
-<ion-content [fullscreen]="true" class="plan-content">
+﻿<ion-content [fullscreen]="true" class="plan-content">
 
   <div class="gym-bg gym-bg-2"></div>
   <div class="gym-video-overlay"></div>
@@ -13,7 +13,7 @@
         <button class="glass-icon-btn" title="Starter plans" (click)="openStarterSheet()">
           <ion-icon name="sparkles-outline"></ion-icon>
         </button>
-        <button class="glass-icon-btn" title="New routine" (click)="newRoutine()">
+        <button class="glass-icon-btn" title="New routine" (click)="newRoutine()" [disabled]="!network.online()">
           <ion-icon name="add-outline"></ion-icon>
         </button>
       </div>
@@ -32,36 +32,49 @@
       <div class="glass-card" *ngIf="successMessage">
         <p style="margin:0; color:#4ade80; font-size:12px; font-weight:600;">{{ successMessage }}</p>
       </div>
+      <div class="glass-card" *ngIf="offlineNotice">
+        <p style="margin:0; color:#fbbf24; font-size:12px;">{{ offlineNotice }}</p>
+      </div>
 
       <div *ngIf="isLoading" class="empty-state">
         <ion-spinner name="crescent" color="light"></ion-spinner>
       </div>
 
-      <!-- Week -->
-      <div class="glass-card" *ngIf="!isLoading">
-        <div class="day-row" *ngFor="let day of dayKeys" (click)="openDay(day)" [class.today]="day === today">
-          <div class="day-name">
-            <span class="day-label">{{ dayNames[day] }}</span>
-            <span class="day-badge" *ngIf="day === today">TODAY</span>
-          </div>
-          <div class="day-routines">
-            <span class="day-chip" *ngFor="let r of routinesForDay(day)">{{ r.emoji }} {{ r.name }}</span>
-            <span class="day-rest" *ngIf="routinesForDay(day).length === 0">Rest</span>
-          </div>
-          <ion-icon name="chevron-forward-outline" class="day-chevron"></ion-icon>
-        </div>
-      </div>
-
-      <!-- Routines -->
       <div class="glass-card" *ngIf="!isLoading">
         <div class="card-title">
-          <ion-icon name="barbell-outline" class="icon" style="color: #60a5fa;"></ion-icon>
-          <h3>My Routines ({{ routines.length }})</h3>
+          <ion-icon name="calendar-outline" class="icon" style="color:#60a5fa;"></ion-icon>
+          <h3>This week</h3>
+        </div>
+        <div class="week-grid">
+          <button class="week-day" *ngFor="let day of dayKeys" [class.today]="day === todayDay" [class.assigned]="routinesForDay(day).length > 0" (click)="openDaySheet(day)">
+            <span class="week-day-name">{{ dayShort[day] }}</span>
+            <span class="week-day-dot" *ngIf="routinesForDay(day).length > 0"></span>
+            <span class="week-day-label" *ngIf="routinesForDay(day).length > 0">
+              {{ routinesForDay(day)[0].emoji }}
+            </span>
+          </button>
+        </div>
+        <p class="text-muted" style="margin:10px 0 0 0;">
+          {{ network.online() ? 'Tap a day to assign or remove routines.' : 'Offline: week view is read-only from cache.' }}
+        </p>
+      </div>
+
+      <div class="glass-card" *ngIf="!isLoading">
+        <div class="card-title">
+          <ion-icon name="barbell-outline" class="icon" style="color:#4ade80;"></ion-icon>
+          <h3>My routines ({{ routines.length }})</h3>
+          <button class="glass-btn glass-btn-blue glass-btn-sm card-title-action" (click)="newRoutine()" [disabled]="!network.online()">
+            <span style="display:flex;align-items:center;gap:4px;"><ion-icon name="add-outline"></ion-icon> New</span>
+          </button>
         </div>
 
         <div *ngIf="routines.length === 0" class="empty-state">
           <ion-icon name="barbell-outline" class="empty-icon"></ion-icon>
-          <p>You don't have any routines yet. Create one or load a starter plan.</p>
+          <p>You don't have any routines yet. Create one from scratch or load a starter plan.</p>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="glass-btn glass-btn-sm" (click)="newRoutine()" [disabled]="!network.online()">Create</button>
+            <button class="glass-btn glass-btn-blue glass-btn-sm" (click)="openStarterSheet()">Use a plan</button>
+          </div>
         </div>
 
         <div class="glass-row routine-row" *ngFor="let r of routines" (click)="editRoutine(r.id)">
@@ -71,37 +84,26 @@
             <span class="glass-row-sub">{{ routineSummary(r) }}</span>
           </div>
           <div class="routine-actions">
-            <button class="glass-icon-btn sm" title="Duplicate" (click)="duplicateRoutine(r, $event)">
+            <button class="glass-icon-btn sm" title="Duplicate" (click)="duplicateRoutine(r, $event)" [disabled]="!network.online()">
               <ion-icon name="copy-outline"></ion-icon>
             </button>
-            <button class="glass-icon-btn sm" title="Delete" (click)="deleteRoutine(r, $event)">
+            <button class="glass-icon-btn sm" title="Delete" (click)="deleteRoutine(r, $event)" [disabled]="!network.online()">
               <ion-icon name="trash-outline"></ion-icon>
             </button>
           </div>
         </div>
-
-        <button class="glass-btn" style="margin-top:8px;" (click)="newRoutine()">
-          <ion-icon name="add-outline"></ion-icon> Create routine
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- Sheet de día -->
-  <div class="glass-sheet-backdrop" *ngIf="selectedDay !== null" (click)="closeDay()"></div>
-  <div class="glass-sheet" *ngIf="selectedDay !== null">
+  <div class="glass-sheet-backdrop" *ngIf="sheetOpen" (click)="closeSheet()"></div>
+  <div class="glass-sheet" *ngIf="sheetOpen">
     <div class="glass-sheet-header">
-      <h3>{{ dayNames[selectedDay!] }}</h3>
-      <button class="glass-icon-btn sm" (click)="closeDay()">
-        <ion-icon name="close-outline"></ion-icon>
-      </button>
+      <h3>{{ selectedDay ? dayNames[selectedDay] : '' }}</h3>
+      <button class="glass-icon-btn sm" (click)="closeSheet()"><ion-icon name="close-outline"></ion-icon></button>
     </div>
-
-    <div *ngIf="routines.length === 0" class="empty-state">
-      <p>Create a routine first so you can assign it.</p>
-    </div>
-
-    <div class="assign-row" *ngFor="let r of routines" (click)="toggleAssignment(selectedDay!, r.id)">
+    <p class="text-muted" style="margin:0 0 12px 0;">Pick which routines to do this day. You can select more than one.</p>
+    <div class="glass-row assign-row" *ngFor="let r of routines" (click)="toggleAssignment(selectedDay!, r.id)">
       <span class="routine-emoji">{{ r.emoji }}</span>
       <div class="glass-row-main">
         <span class="glass-row-title">{{ r.name }}</span>
@@ -111,29 +113,25 @@
         <ion-icon name="checkmark-outline"></ion-icon>
       </span>
     </div>
+    <div *ngIf="routines.length === 0" class="empty-state">
+      <p>Create a routine first, then assign it here.</p>
+      <button class="glass-btn glass-btn-sm" style="margin-top:8px;" (click)="closeSheet(); newRoutine()" [disabled]="!network.online()">Create routine</button>
+    </div>
   </div>
 
-  <!-- Starter plans sheet -->
-  <div class="glass-sheet-backdrop" *ngIf="starterSheetOpen" (click)="closeStarterSheet()"></div>
-  <div class="glass-sheet" *ngIf="starterSheetOpen">
+  <div class="glass-sheet-backdrop" *ngIf="starterOpen" (click)="closeStarterSheet()"></div>
+  <div class="glass-sheet" *ngIf="starterOpen">
     <div class="glass-sheet-header">
       <h3>Starter plans</h3>
-      <button class="glass-icon-btn sm" (click)="closeStarterSheet()">
-        <ion-icon name="close-outline"></ion-icon>
-      </button>
+      <button class="glass-icon-btn sm" (click)="closeStarterSheet()"><ion-icon name="close-outline"></ion-icon></button>
     </div>
-    <p class="text-muted" style="margin: 0 0 12px 0;">
-      Load ready-to-use routines as editable templates, just like openGym.
-    </p>
-
-    <div class="starter-row" *ngFor="let opt of starterOptions" (click)="cargarStarter(opt.id)">
-      <ion-icon name="sparkles-outline" style="color:#fbbf24; font-size:18px;"></ion-icon>
+    <p class="text-muted" style="margin:0 0 12px 0;">Load a ready-made template with exercises from the catalog. You can edit it afterwards.</p>
+    <div class="glass-row starter-row" *ngFor="let p of starterPlans" (click)="cargarStarter(p.id)">
       <div class="glass-row-main">
-        <span class="glass-row-title">{{ opt.label }}</span>
-        <span class="glass-row-sub">{{ opt.description }}</span>
+        <span class="glass-row-title">{{ p.label }}</span>
+        <span class="glass-row-sub">{{ p.description }}</span>
       </div>
-      <ion-spinner *ngIf="loadingStarter === opt.id" name="crescent" style="width:18px;height:18px;"></ion-spinner>
+      <span class="glass-badge">{{ p.days }} days</span>
     </div>
   </div>
-
 </ion-content>

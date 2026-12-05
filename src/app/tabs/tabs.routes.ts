@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+﻿import { Routes } from '@angular/router';
 import { TabsPage } from './tabs.page';
 
 export const routes: Routes = [
@@ -15,10 +15,6 @@ export const routes: Routes = [
         loadComponent: () => import('../plan/plan.page').then(m => m.PlanPage)
       },
       {
-        path: 'plan/routine/:id',
-        loadComponent: () => import('../routine-edit/routine-edit.page').then(m => m.RoutineEditPage)
-      },
-      {
         path: 'start',
         loadComponent: () => import('../start/start.page').then(m => m.StartPage)
       },
@@ -31,6 +27,10 @@ export const routes: Routes = [
         loadComponent: () => import('../exercises/exercises.page').then(m => m.ExercisesPage)
       },
       {
+        path: 'context',
+        loadComponent: () => import('../context/context.page').then(m => m.ContextPage)
+      },
+      {
         path: '',
         redirectTo: 'home',
         pathMatch: 'full'
@@ -38,3 +38,4 @@ export const routes: Routes = [
     ]
   }
 ];
+
