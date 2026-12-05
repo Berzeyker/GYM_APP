@@ -39,7 +39,9 @@
         <p *ngIf="sync.pendingCount() > 0" style="margin:0 0 8px 0; font-size:12px; color:#fbbf24;">{{ sync.pendingCount() }} change(s) waiting to sync.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="glass-btn glass-btn-sm glass-btn-blue" (click)="saveGymLocation()">{{ location.gymLocation() ? 'Update gym location' : 'Set gym location' }}</button>
-          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="refreshContext()">Refresh context</button>`n          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="openContextDetails()">Details</button>`n          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="goToLibrary()">Exercises</button>
+          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="refreshContext()">Refresh context</button>
+          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="openContextDetails()">Details</button>
+          <button class="glass-btn glass-btn-sm glass-btn-ghost" (click)="goToLibrary()">Exercises</button>
         </div>
         <p *ngIf="location.lastError()" style="margin:8px 0 0; font-size:12px; color:#f87171;">{{ location.lastError() }}</p>
         <p *ngIf="location.gymLocation() as gym" style="margin:8px 0 0; font-size:12px; opacity:.75;">Gym: {{ gym.label || 'My gym' }} · {{ gym.radiusM }}m radius<span *ngIf="location.distanceM() !== null"> · {{ location.distanceM() | number:'1.0-0' }}m away</span></p>
