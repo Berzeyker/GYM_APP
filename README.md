@@ -64,6 +64,12 @@ npm start
 
 Because final delivery is easier as APK (iPhone owner without Mac/Xcode), Android is the installable target.
 
+> **Demo on a physical phone:** the native app cannot use `localhost` (that points to the phone
+> itself). `src/environments/environment.prod.ts` has a `DEBUG_API_HOST` constant that must contain
+> the dev machine LAN address (e.g. `192.168.100.11:3000`). Phone and PC must be on the same Wi-Fi.
+> Keep the API running (`npm run server`) before opening the APK.
+
+
 Build steps:
 ```bash
 npm run build
