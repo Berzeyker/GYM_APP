@@ -81,12 +81,20 @@ cd android
 
 Generated APK:
 - `android/app/build/outputs/apk/debug/app-debug.apk`
-- Copied for delivery: `evidence/openGymTracker-final-debug.apk`
+- Delivery copy: `evidence/openGymTracker-final-debug.apk` (ignored by git)
+
+**Download / distribution:** the APK is ~146 MB, above GitHub's 100 MB file limit, so it is
+published as a **GitHub Release asset** (Releases -> `v1.0.0`) instead of a normal commit.
+Add the release asset URL here when published:
+
+- APK download: `<ADD_GITHUB_RELEASE_ASSET_URL>`
+- Alternative: Google Drive link. See `docs/delivery-checklist.md`.
+
 
 ## Offline, sync and context
 
 - **Offline reads**: Home/Routines/Week/Stats/Active workout use cache fallback when API unavailable.
-- **Offline writes (acotado)**: bodyweight save/delete is queued locally; active workout save/finish/delete queues when offline/network fails. Pending ops are stored in Preferences and flushed on reconnect.
+- **Offline writes (scoped)**: bodyweight save/delete is queued locally; active workout save/finish/delete queues when offline/network fails. Pending ops are stored in Preferences and flushed on reconnect.
 - **Geolocation**: user saves current location as gym location. App computes distance and classifies `at-gym/near-gym/away`.
 - **Sensor**: Start session has "Shake to start rest timer" using accelerometer. Permission/support errors are shown.
 - **Permissions**: location and motion permission checks/requests; denied state is reported and app continues.
@@ -125,3 +133,4 @@ See `docs/test-evidence.md`. Minimum rubric demo:
 - Exercise catalog search requires connection (large public dataset); cached app data covers core gym tracking.
 - iOS native build not generated because development machine is Windows; APK provided as installable deliverable.
 - `server/public/ex/` catalog media is large/local and ignored as appropriate; app expects catalog build/media setup.
+

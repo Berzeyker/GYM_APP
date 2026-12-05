@@ -2,21 +2,33 @@
 
 ## Automated checks (run locally)
 
-Date: 2026-12-03 (local dev session)
+Last full run: 2026-12-05 (Windows, Node 20+).
 
 | Command | Result |
 |---|---|
 | `npm run check:server` | PASS |
 | `npm run lint` | PASS (All files pass linting) |
-| `npm run build` | PASS (output `www/`, warnings only: browserslist/sass deprecation/NG8107) |
-| `npm run test` | Run after changes - record result below if rerun |
+| `npm run build` | PASS (output `www/`; warnings only: browserslist/Sass deprecation) |
+| `npm test` | PASS - 12 test files, 17 tests passed (~15s) |
 | `npx cap sync android` | PASS |
-| `cd android; .\gradlew.bat assembleDebug` | PASS, BUILD SUCCESSFUL |
+| `cd android; .\gradlew.bat assembleDebug` | PASS - BUILD SUCCESSFUL |
+
+Paste or screenshot the terminal output of these commands in `evidence/` before submitting.
+
+## API smoke tests (earlier session, same codebase)
+
+Manual smoke via HTTP against the local Express server:
+
+- `POST /api/auth/register` + `POST /api/auth/login` -> token returned.
+- `GET /api/health` -> connected to Neon.
+- `GET/POST/PUT/DELETE /api/routines`, `/api/week`, `/api/bodyweight`, `/api/workouts`, `/api/stats/summary`, `/api/exercises` -> expected responses.
+- Legacy `/api/exercises` isolation: user A cannot read or delete user B data (404), unauthenticated request -> 401.
 
 ## APK evidence
 
-- Debug APK: `evidence/openGymTracker-final-debug.apk`
-- Source build output: `android/app/build/outputs/apk/debug/app-debug.apk`
+- Debug APK (delivery copy): `evidence/openGymTracker-final-debug.apk`
+- Build output: `android/app/build/outputs/apk/debug/app-debug.apk`
+- The APK is **not committed to git** because it is ~146 MB and GitHub rejects files over 100 MB. It is attached to a GitHub Release or shared by link (see `docs/delivery-checklist.md`).
 
 ## Manual smoke test checklist
 
