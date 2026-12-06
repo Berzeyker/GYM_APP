@@ -81,14 +81,12 @@ cd android
 
 Generated APK:
 - `android/app/build/outputs/apk/debug/app-debug.apk`
-- Delivery copy: `evidence/openGymTracker-final-debug.apk` (ignored by git)
+- Delivery copy: `evidence/openGymTracker-final-debug.apk` (committed to git)
 
-**Download / distribution:** the APK is ~146 MB, above GitHub's 100 MB file limit, so it is
-published as a **GitHub Release asset** (Releases -> `v1.0.0`) instead of a normal commit.
-Add the release asset URL here when published:
+**Size:** the APK is ~6.7 MB after optimizing the bundled background media
+(4K video -> 720p H.264, unused video removed, JPGs resized), so it fits both the
+GitHub 100 MB limit and typical assignment upload limits.
 
-- APK download: `<ADD_GITHUB_RELEASE_ASSET_URL>`
-- Alternative: Google Drive link. See `docs/delivery-checklist.md`.
 
 
 ## Offline, sync and context

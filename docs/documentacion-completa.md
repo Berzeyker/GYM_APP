@@ -371,9 +371,13 @@ misma red Wi-Fi y la API debe estar encendida.
 
 ### Distribución del APK
 
-El APK pesa ~146 MB y GitHub rechaza archivos de más de 100 MB, por lo que **no se
-guarda en el repositorio**. Se publica como **asset de un GitHub Release** (hasta 2 GB)
-o se comparte por Google Drive. Ver `docs/delivery-checklist.md`.
+El APK final pesa ~6.7 MB, por lo que **se incluye en el repositorio** en
+`evidence/openGymTracker-final-debug.apk` y se puede subir directamente a la plataforma
+de tareas. Para reducir el tamaño se eliminó un video de fondo sin uso (56 MB), se
+recomprimió el video del login de 4K a 720p H.264 (~1.2 MB) y se redimensionaron las
+imágenes de fondo a 1920 px.
+
+Si se desea, también puede publicarse como asset de un GitHub Release (opcional).
 
 ---
 
@@ -453,9 +457,9 @@ Guion detallado: `docs/demo-video.md`.
 
 - [x] Código en GitHub (`main`).
 - [x] Sin secretos en el repositorio.
-- [x] APK compilado.
-- [ ] APK publicado como GitHub Release (o Drive) y link en el README.
-- [x] README, arquitectura, pruebas, registro de IA y checklist.
+- [x] APK compilado y reducido a ~6.7 MB.
+- [x] APK incluido en el repositorio (`evidence/openGymTracker-final-debug.apk`).
+- [x] README, arquitectura, pruebas, registro de IA, documentación completa y checklist.
 - [x] Checklist manual de pruebas marcado como verificado.
 - [ ] Capturas en `evidence/screenshots/`.
 - [ ] Video demo grabado y subido.

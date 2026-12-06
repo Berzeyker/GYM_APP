@@ -68,7 +68,6 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
-src/assets/images/Backgrounds/backvideo1.mp4
 src/assets/images/Backgrounds/backvideo2.mp4
 src/assets/images/Backgrounds/backvideo3.mp4
 src/assets/images/Backgrounds/backvideo4.mp4
@@ -82,4 +81,5 @@ src/assets/images/Backgrounds/backvideo4.mp4
 
 
 # Delivery binaries
-/evidence/*.apk
+# APK is ~6.7 MB after media optimization, so it is tracked in the repo.
+

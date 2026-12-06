@@ -26,9 +26,11 @@ Manual smoke via HTTP against the local Express server:
 
 ## APK evidence
 
-- Debug APK (delivery copy): `evidence/openGymTracker-final-debug.apk`
+- Debug APK (delivery copy): `evidence/openGymTracker-final-debug.apk` (~6.7 MB)
 - Build output: `android/app/build/outputs/apk/debug/app-debug.apk`
-- The APK is **not committed to git** because it is ~146 MB and GitHub rejects files over 100 MB. It is attached to a GitHub Release or shared by link (see `docs/delivery-checklist.md`).
+- The APK is committed to git because it is now below the 100 MB GitHub limit.
+  Media optimization removed an unused 56 MB video and re-encoded the login background
+  from 4K to 720p.
 
 ## Manual smoke test checklist`n`nManually verified on a physical Android device by the project owner (2026-12-05). All flows below passed.
 

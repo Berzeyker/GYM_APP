@@ -6,7 +6,7 @@ Use this list before submitting. Tick each item.
 
 - [x] Source code pushed to GitHub (`main`).
 - [x] `server/.env` and other secrets are **not** committed.
-- [x] Latest commit includes final features and docs.
+- [x] Latest commit includes final features, APK and docs.
 - [ ] Repository is public or the teacher has access.
 - [ ] You can show `git log --oneline` with meaningful history.
 
@@ -14,19 +14,18 @@ Repository: https://github.com/Berzeyker/GYM_APP (old URL redirects from `Should
 
 ## 2. Installable deliverable (APK)
 
-- [ ] APK built from the latest code (`assembleDebug` -> BUILD SUCCESSFUL).
-- [ ] APK uploaded to **GitHub Releases** (recommended) or shared by Drive link.
-- [ ] Link to the APK included in the README and in the submission message.
+- [x] APK built from the latest code (`assembleDebug` -> BUILD SUCCESSFUL).
+- [x] APK size reduced below 50 MB (~6.7 MB).
+- [x] APK committed to the repo: `evidence/openGymTracker-final-debug.apk`.
+- [ ] APK uploaded to the assignment platform.
 
-Why not inside the repo: the APK is ~146 MB and GitHub blocks files over 100 MB.
-A GitHub Release asset accepts large files (up to 2 GB) and is the normal way to
-publish a binary.
+Size optimization applied:
+- Removed unused 56 MB background video (`backvideo.mp4`).
+- Re-encoded the login background video from 4K/27 Mbps to 720p H.264 (~1.2 MB).
+- Resized the two background JPGs (4096px/5616px -> 1920px, ~0.2 MB each).
 
-Steps to publish a Release:
-1. GitHub repo -> **Releases** -> **Create a new release**.
-2. Tag: `v1.0.0`, title: `openGym Tracker - Final Delivery`.
-3. Attach `openGymTracker-final-debug.apk`.
-4. Publish, then copy the asset URL into `README.md` (section "Android APK").
+If you also want a GitHub Release, upload the same APK as a release asset
+(optional; no longer required because the file is under 100 MB).
 
 ## 3. Documentation
 
@@ -35,8 +34,9 @@ Steps to publish a Release:
 - [x] `docs/test-evidence.md` - automated results + manual checklist.
 - [x] `docs/ai-development-log.md` - AI usage, verification, decisions.
 - [x] `docs/demo-video.md` - script and recording order.
+- [x] `docs/documentacion-completa.md` - consolidated Spanish documentation.
 - [x] `docs/delivery-checklist.md` - this file.
-- [ ] Screenshots referenced by the manual checklist exist in `evidence/`.
+- [ ] Screenshots referenced by the manual checklist exist in `evidence/screenshots/`.
 
 ## 4. Screenshots to capture (minimum)
 
@@ -72,4 +72,5 @@ Be ready to answer:
 - How offline works: Preferences cache + queued writes + flush on reconnect.
 - Why offline sync is scoped to key actions (honest limitation).
 - How permissions are handled (location/motion) and what happens when denied.
+- How the APK size was reduced (media optimization).
 - What the AI did, what you verified, and what you changed manually.
